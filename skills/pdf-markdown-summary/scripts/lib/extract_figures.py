@@ -95,6 +95,29 @@ from .output import get_unique_path
 # 模块日志器
 logger = logging.getLogger(__name__)
 
+def _fallback_wider_than_figure_objects(
+    candidate: Any,
+    object_rects: List[Any],
+    *,
+    margin_x: float,
+) -> bool:
+    """回退框是否比图的可见对象宽出太多（通常是把旁边一栏的正文/表格圈进来）。
+
+    ADJ-021：左栏图精修被拒后，phase_b/baseline 可能仍是整页宽框；框越宽，
+    ``detect_text_pollution`` 的相对行宽判据越不容易触发（整页框里栏宽只占
+    一半），于是错误框会以 accepted 落盘。这里用图自身对象（图像/矢量）的
+    外接宽度做绝对口径：超过对象宽度 1.6 倍（且超出两侧边距）即视为污染。
+    """
+    selected = [rect for rect in object_rects if (rect & candidate).get_area() > 0]
+    if not selected:
+        return False
+    object_width = max(rect.x1 for rect in selected) - min(rect.x0 for rect in selected)
+    if object_width <= 1.0:
+        return False
+    limit = max(object_width * 1.6, object_width + 2.0 * max(0.0, margin_x))
+    return candidate.width > limit
+
+
 @managed_pdf_document
 def extract_figures(
     pdf_path: str,
@@ -328,9 +351,6 @@ def extract_figures(
                 if ident in seen_counts and not allow_continued:
                     continue
 
-                seen_counts[ident] = seen_counts.get(ident, 0) + 1
-                is_continued = seen_counts[ident] > 1
-
                 # ============================================================
                 # 修复2: 多行 caption 合并 bbox 和文本
                 # ============================================================
@@ -340,12 +360,14 @@ def extract_figures(
                     following_blocks=page_blocks[blk_idx + 1:],
                     word_forms=caption_word_forms,
                 )
-                if caption_block is not None:
-                    caption_bbox = caption_block.rect
-                    full_caption_text = caption_block.text
-                else:
-                    caption_bbox = create_rect(*(ln.get("bbox", [0, 0, 0, 0])))
-                    full_caption_text = text_stripped
+                if caption_block is None:
+                    if debug_captions:
+                        logger.debug(f"Figure {ident} p{pno+1}: skipping body-citation caption merge")
+                    continue
+                seen_counts[ident] = seen_counts.get(ident, 0) + 1
+                is_continued = seen_counts[ident] > 1
+                caption_bbox = caption_block.rect
+                full_caption_text = caption_block.text
 
                 # 构建文件名
                 caption_for_name = full_caption_text[:max_caption_chars]
@@ -521,8 +543,6 @@ def extract_figures(
                         text_lines=text_lines,
                     )
 
-                clip_after_B = create_rect(clip.x0, clip.y0, clip.x1, clip.y1)
-
                 # ============================================================
                 # 修复4: X 方向列感知裁剪
                 # ============================================================
@@ -542,6 +562,8 @@ def extract_figures(
                         text_lines=text_lines,
                         ink_probe=page_ink_probe,
                     )
+
+                clip_after_B = create_rect(clip.x0, clip.y0, clip.x1, clip.y1)
 
                 # ================================================================
                 # 版式驱动裁剪（如果提供了 layout_model）
@@ -785,13 +807,22 @@ def extract_figures(
                         fallback_clip = None
                         fallback_stage = ""
                         for stage_name, candidate in (
-                            ("phase_a", clip_after_A),
-                            ("phase_b", clip_after_B),
+                            # 与表格同一回退顺序：先取已收窄的 phase_d/phase_b，
+                            # 最后才退到可能仍是全宽框的 phase_a。原顺序优先选中
+                            # 未收窄的 phase_a，左栏图会回退成全宽框（ADJ-021）。
                             ("phase_d", clip_after_D),
+                            ("phase_b", clip_after_B),
+                            ("phase_a", clip_after_A),
                             ("baseline", base_clip),
                         ):
                             candidate_polluted, _ = detect_text_pollution(candidate, text_lines)
                             if candidate_polluted:
+                                continue
+                            if (
+                                hard_reject
+                                and stage_name != "baseline"
+                                and candidate.width < page_rect.width * 0.15
+                            ):
                                 continue
                             if stage_name == "baseline" or candidate.height >= max(
                                 80.0, base_clip.height * min(0.20, thresholds.height_ratio)
@@ -817,6 +848,13 @@ def extract_figures(
                         )
 
                         polluted, pollution_reason = detect_text_pollution(final_clip, text_lines)
+                        # ADJ-021：整页宽的回退框在相对行宽判据下不显污染，但会把
+                        # 图周围的正文一起圈入；按图对象宽度补一次绝对检查。
+                        if not polluted and _fallback_wider_than_figure_objects(
+                            final_clip, image_rects + vector_rects, margin_x=margin_x,
+                        ):
+                            polluted = True
+                            pollution_reason = "fallback_wider_than_figure_objects"
                         if polluted:
                             logger.info(f"Figure {ident}: polluted fallback clip kept for review ({pollution_reason})")
                             log_event(

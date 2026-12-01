@@ -73,6 +73,7 @@ class TableObjectSnapStep:
             near_edge_only=True,
             use_axis_union=True,
             use_horizontal_union=True,  # 表格：启用水平联合
+            text_lines=ctx.text_lines,
         )
 
         new_bbox = [new_clip.x0, new_clip.y0, new_clip.x1, new_clip.y1]
@@ -332,11 +333,16 @@ class TableRefiner:
 
         current_bbox = list(ctx.candidate_bbox)
         step_results: List[RefinementResult] = []
+        # ADJ-020：质量评估基准取「边界守卫扩框之后」的框，避免把守卫的纠偏
+        # 当成精修偏离候选而扣分（见 figure.py 同处注释）。
+        baseline_bbox = list(ctx.candidate_bbox)
 
         for step in self.steps:
             result = step.apply(current_bbox, ctx)
             step_results.append(result)
             current_bbox = result.bbox
+            if getattr(step, "name", "") == "legacy_boundary_guard":
+                baseline_bbox = list(result.bbox)
 
         try:
             clip = create_rect(*current_bbox)
@@ -347,13 +353,13 @@ class TableRefiner:
         object_rects = list(ctx.image_rects or []) + list(ctx.vector_rects or [])
         truncated, _trunc_reason = detect_truncation(
             final_bbox=current_bbox,
-            candidate_bbox=ctx.candidate_bbox,
+            candidate_bbox=baseline_bbox,
             object_rects=object_rects,
         )
 
         quality = assess_quality(
             final_bbox=current_bbox,
-            candidate_bbox=ctx.candidate_bbox,
+            candidate_bbox=baseline_bbox,
             text_pollution=bool(polluted),
             truncation=bool(truncated),
             warnings=[f"{r.step_name}: {r.direction}({r.move_amount:.1f}pt)" for r in step_results if r.moved],

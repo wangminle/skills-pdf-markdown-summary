@@ -70,7 +70,7 @@ class SVG:
   return p
 
 s=SVG(1900,2200,'PDF 脚本协作泳道图','当前工作区正式 scripts 的端到端流程。实线表示控制顺序，青色虚线表示数据传递。process 先调用 Markdown，再复用资产准备摘要。摘要由 Agent 撰写。')
-s.header('01','拿到一份 PDF 后，脚本怎样接力？','正式目录 skills/pdf-markdown-summary/scripts/ · 当前工作区 0.6.15 · 2026-11-26')
+s.header('01','拿到一份 PDF 后，脚本怎样接力？','正式目录 skills/pdf-markdown-summary/scripts/ · 当前工作区 0.6.16 · 2026-12-01')
 s.rect(54,181,1792,94,'#eaf3f5',stroke='none')
 s.lines(76,212,['编号读法：Fxx 是功能域；完整 Fxx.nnn 子功能编号见全集索引图与编号文档。卡片提示所涉及的功能域。','从上到下跟随实线；青色虚线传递数据。泳道表示职责边界，Python 主步骤顺序执行。'],18,30)
 lanes=[(54,290,290,'① 输入与 Agent','#eef2f6'),(360,290,360,'② 业务编排 · core/','#edf3fb'),(736,290,330,'③ 文本与文档模型','#eef7f6'),(1082,290,365,'④ 图表资产提取','#fff8ec'),(1463,290,383,'⑤ 文件产物与交付','#f3eff8')]
@@ -173,7 +173,7 @@ s.label(1108,1813,'可选分支结束后，仍回到同一汇总出口')
 s.rect(54,2073,1992,404,'white')
 s.text(77,2110,'其余 Python 文件：数据契约、Markdown 渲染与兼容导出层',24,C['ink'],'600')
 s.lines(77,2150,['models.py：共享文本、题注、版式、附件记录数据类。','assets.py：Layout 候选、配对、裁剪、冲突报告数据类。','regions.py：语义区域坐标、页面与 LayoutResult。','markdown.py：MarkdownBlock / Document + 实际渲染实现。','markdown_models.py / markdown_render.py：历史导入兼容层。'],18,32)
-s.lines(1053,2150,['refine.py：旧精裁 API 的兼容再导出层；实际实现在各专责模块。','__init__.py / core/__init__.py / lib/__init__.py：包与导出入口。','backends/__init__.py / refiners/__init__.py：后端与精修器导出。','四个 scripts/*.py：CLI 包装；四个 core/*.py：真实工作流。','tests/ 与 old-version/ 不参与这条正式处理链。'],18,32)
+s.lines(1053,2150,['refine.py：旧精裁 API 的兼容再导出层；实际实现在各专责模块。','__init__.py / core/__init__.py / lib/__init__.py：包与导出入口。','backends/__init__.py / refiners/__init__.py：后端与精修器导出。','四个 scripts/*.py：CLI 包装；四个 core/*.py：真实工作流。','tests/ 不参与这条正式处理链。'],18,32)
 _st=json.loads((OUT/'PDF功能模块编号表-20260930.json').read_text(encoding="utf-8"))['stats'];_rf=_st['runtime_features'];_tf=_st['testing_features']
 s.text(77,2350,f'功能编号：F01–F24 对应 {_rf} 项正式功能；F25–F26 对应 {_tf} 项评测/测试能力。全部叶编号见全集索引 SVG。',18,C['muted'])
 s.text(77,2390,'产物默认目录：images/ 与 text/；Markdown 自定义 --out 时，它们相对于 Markdown 所在目录。',18,C['muted'])

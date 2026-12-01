@@ -1,7 +1,7 @@
 {
   "schema": "pdf-skill-holdout-manifest/1",
   "frozen_on": "2026-11-26",
-  "note": "冻结 Holdout 集（与 Basic Benchmark 的 8 份文档不重叠）。PDF 本体放在 tests/holdout/（已 gitignore，不入库），克隆后用 tests/eval/fetch_holdout.py 重建。版本号写死在地址里，上游改版不影响本集；sha256 不符说明文件不是冻结时的那一份。layout/bookmarks/pages/highlights 为 2026-11-26 实测（缩略图目视、get_toc、文本扫描），不含推断。",
+  "note": "冻结 Holdout 集（与 Basic Benchmark 的 8 份文档不重叠）。PDF 本体放在 tests/holdout/（已 gitignore，不入库），克隆后用 tests/eval/fetch_holdout.py 重建。版本号写死在地址里，上游改版不影响本集；sha256 不符说明文件不是冻结时的那一份。layout/bookmarks/pages/highlights 为 2026-11-26 实测（缩略图目视、get_toc、文本扫描），不含推断。 2026-12-01 复核修正：arxiv-1912.13318v1-layoutlm 实为单栏，原 layout 标注有误（PDF 本体与 sha256 未变）。",
   "documents": [
     {
       "id": "arxiv-1512.03385v1-resnet",
@@ -42,16 +42,17 @@
       "title": "LayoutLM: Pre-training of Text and Layout for Document Image Understanding",
       "url": "https://arxiv.org/pdf/1912.13318v1",
       "source_page": "https://arxiv.org/abs/1912.13318v1",
-      "layout": "双栏-不等宽",
-      "template": "ACM 会议模板（pdfTeX，左栏约 57%）",
+      "layout": "单栏",
+      "template": "单栏 arXiv 预印本（ACM 正式刊版本为双栏，不是本 PDF）",
       "bookmarks": 19,
       "pages": 13,
       "highlights": [
         "带书签（2 级）",
-        "不等宽双栏",
+        "单栏正文 + 多栏表格",
         "含 Table 题注 3 页"
       ],
-      "sha256": "2e4362ab545c37f4e802afd24346e8d11539dc4480dc68deb45afc4fe9e80d6f"
+      "sha256": "2e4362ab545c37f4e802afd24346e8d11539dc4480dc68deb45afc4fe9e80d6f",
+      "layout_note": "2026-12-01 复核实为单栏：正文行 x0≈108、行宽约 396pt，页宽 612pt；原「双栏-不等宽 / 左栏约 57%」按 ACM 模板推断，与 v1 PDF 不符。"
     },
     {
       "id": "arxiv-1606.05250v2-squad",

@@ -23,7 +23,7 @@ QA-01 统一测试入口
   一律失败，仅用户显式授权的排除模式可跳过），
   通过/失败数从 pytest 输出解析，解析不到标记"数量未知"。
 
-测试套件（共 37 个）：
+测试套件（共 39 个）：
 1. P0 环境变量优先级测试 (test_p0_env_priority.py)
 2. P1 标识符解析测试 (test_p1_ident_parsing.py)
 3. QA-03 debug_artifacts 测试 (test_qa03_debug_artifacts.py)
@@ -511,6 +511,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     test_suites.append({
         "name": "Holdout 下载器校验回归 (20261126)",
         "path": TESTS_SCRIPTS_DIR / "test_holdout_fetch_20261126.py",
+    })
+
+    # 2026-12-01 CHK-101 复审：旋转页公式截图、解析缓存、晚出现双栏
+    test_suites.append({
+        "name": "V0.6.15 业务复审修复回归 (20261201)",
+        "path": TESTS_SCRIPTS_DIR / "test_review_fixes_20261201.py",
+    })
+
+    # 2026-12-01 CHK-103：按 CHK-101 清单继续修复的缺陷
+    test_suites.append({
+        "name": "CHK-103 复审修复回归 (20261201)",
+        "path": TESTS_SCRIPTS_DIR / "test_chk103_fixes_20261201.py",
+    })
+
+    # 2026-12-01 CHK-104：复审检出的 P1/P2 假修与回归
+    test_suites.append({
+        "name": "CHK-104 复审 P1/P2 回归 (20261201)",
+        "path": TESTS_SCRIPTS_DIR / "test_review_p1_p2_20261201.py",
     })
 
     # 清单完备性闸门：清单是硬编码的，新增 test_*.py 若忘了登记，

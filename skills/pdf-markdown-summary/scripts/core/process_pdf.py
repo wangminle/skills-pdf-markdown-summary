@@ -25,10 +25,19 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                         help="Image asset directory; relative paths resolve next to the Markdown output file (same convention as pdf_to_markdown)")
     parser.add_argument("--preset", default="robust", choices=["robust"])
     parser.add_argument("--allow-continued", action="store_true", default=False, help="Allow repeated-caption continuation items; structurally matched captionless table pages are recovered automatically")
-    parser.add_argument("--ocr", choices=["off", "auto", "force"], default="off")
+    parser.add_argument("--ocr", choices=["off", "auto", "force"], default="off",
+                        help="OCR mode (currently a no-op placeholder; recorded as not_implemented when not off)")
+    parser.add_argument("--report-json", default=None, help="Output conversion report JSON")
+    parser.add_argument("--blocks-json", default=None, help="Output Markdown blocks JSON")
     parser.add_argument(
-        "--layout-model-detail", default="blocks", choices=["summary", "blocks", "full"],
-        help="Detail level for layout_model.json (summary/blocks/full; default: blocks)",
+        "--layout-model-detail", default=None, choices=["summary", "blocks", "full"],
+        help="Detail level for layout_model.json (summary/blocks/full; 默认不显式导出，由资产提取按 blocks 生成)",
+    )
+    parser.add_argument(
+        "--layout-backend",
+        default=None,
+        choices=["off", "pymupdf4llm"],
+        help="Optional layout backend (off/pymupdf4llm); 省略时沿用环境变量 PDF_SUMMARY_LAYOUT_BACKEND",
     )
     return parser.parse_args(argv)
 
@@ -56,9 +65,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         args.preset,
         "--ocr",
         args.ocr,
-        "--layout-model-detail",
-        args.layout_model_detail,
     ]
+    if args.layout_model_detail:
+        markdown_args.extend(["--layout-model-detail", args.layout_model_detail])
+    if args.layout_backend:
+        markdown_args.extend(["--layout-backend", args.layout_backend])
+    if args.report_json:
+        markdown_args.extend(["--report-json", args.report_json])
+    if args.blocks_json:
+        markdown_args.extend(["--blocks-json", args.blocks_json])
     if args.out:
         markdown_args.extend(["--out", args.out])
     if args.allow_continued:

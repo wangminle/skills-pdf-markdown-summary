@@ -80,34 +80,61 @@ def find_pred_files(pred_root: Path) -> Dict[str, Path]:
 
 def load_gt(path: Path) -> List[Dict[str, Any]]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    doc_id = data.get("document_id") or path.parent.name
+    doc_id = _doc_key(str(data.get("document_id") or path.parent.name))
     return [normalize_gt_asset(doc_id, a) for a in data.get("assets") or []]
 
 
 def load_preds(path: Path, doc_id: str) -> List[Dict[str, Any]]:
     """加载预测文件。兼容三种顶层键：正式 index.json 的 `items`、
-    实验 legacy 的 `predictions`、以及 `attachments`；顶层为数组也接受。"""
+    实验 legacy 的 `predictions`、以及 `attachments`；顶层为数组也接受。
+
+    BUG-244：正式索引的 `file` 按 index.json 所在目录解析，PNG 不存在即视为
+    未导出（has_bbox=False），不再把缺图条目算成有效结果。
+    """
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, dict):
         items = data.get("items") or data.get("predictions") or data.get("attachments") or []
     else:
         items = data
-    return [normalize_prediction(doc_id, p) for p in items]
+    return [normalize_prediction(doc_id, p, base_dir=path.parent) for p in items]
 
 
 def make_lines_provider(pdf_root: Path) -> "callable":
-    """打开 PDF 取文本行（PyMuPDF line 粒度）。按文档缓存。"""
+    """打开 PDF 取文本行（PyMuPDF line 粒度）。按文档缓存。
+
+    BUG-244：源 PDF 缺失或打不开时返回 None（而不是空列表），调用方据此把
+    混正文指标记为「不可判定」，避免把缺源文档报告成「零混正文」。
+    """
+    import atexit
+
     import fitz  # PyMuPDF，仅在使用 --pdf-root 时需要
 
     pdf_map = {p.stem.replace(" ", "_"): p for p in pdf_root.rglob("*.pdf")}
     cache: Dict[str, Any] = {}
 
-    def provider(document_id: str, page: int) -> List[BBox]:
+    def _close_all() -> None:
+        for doc in cache.values():
+            if doc is not None:
+                try:
+                    doc.close()
+                except Exception:
+                    pass
+
+    # 缓存里的 Document 不会再被显式释放；评测进程退出前统一关闭，避免文件句柄泄漏。
+    atexit.register(_close_all)
+
+    def provider(document_id: str, page: int) -> Optional[List[BBox]]:
         if document_id not in cache:
-            pdf_path = pdf_map.get(document_id)
-            cache[document_id] = fitz.open(pdf_path) if pdf_path else None
+            pdf_path = pdf_map.get(_doc_key(document_id))
+            try:
+                cache[document_id] = fitz.open(pdf_path) if pdf_path else None
+            except Exception:
+                cache[document_id] = None
         doc = cache[document_id]
-        if doc is None or page < 1 or page > len(doc):
+        if doc is None:
+            provider.missing_sources.add(document_id)  # type: ignore[attr-defined]
+            return None
+        if page < 1 or page > len(doc):
             return []
         d = doc[page - 1].get_text("dict")
         lines = []
@@ -120,6 +147,7 @@ def make_lines_provider(pdf_root: Path) -> "callable":
                     lines.append(BBox.from_any(line["bbox"]))
         return lines
 
+    provider.missing_sources = set()  # type: ignore[attr-defined]
     return provider
 
 
@@ -185,11 +213,14 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     overall = aggregate(per_doc)
     preds_without_gt = sorted(set(pred_files) - set(gt_files))
+    missing_sources = sorted(getattr(lines_provider, "missing_sources", set()))
     summary = {
         "status": "ok",
         "n_documents": len(per_doc),
         "documents_without_predictions": missing_pred,
         "predictions_without_gt": preds_without_gt,
+        # BUG-244：缺源文档时混正文指标不可判定，不能当作「零混正文」。
+        "documents_missing_source": missing_sources,
         "metrics": overall,
     }
     if preds_without_gt:

@@ -713,7 +713,7 @@ def test_legacy_rejected_not_promoted_by_refiner() -> None:
 
     assert rec.status != "accepted", "legacy rejected 被晋升为 accepted"
     assert "legacy_rejected_preserved" in rec.warnings
-    assert rec.status == "review_required"
+    assert rec.status == "rejected"
     assert markdown_insertable(
         rec.status, review_required=rec.review_required, warnings=rec.warnings
     ) is False, "被晋升后仍可插入 Markdown"

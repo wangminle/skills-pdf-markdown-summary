@@ -17,7 +17,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 # 截断判定的浮点容差（方案 §2.5：≤1pt）
 CONTAIN_TOL_PT = 1.0
@@ -115,6 +116,11 @@ def asset_key(
     )
 
 
+def _normalize_ident(value: Any) -> str:
+    """标识符按“去掉所有空白”归一：索引里的 ``S 1`` 与 GT 的 ``S1`` 是同一个键。"""
+    return "".join(str(value or "").split())
+
+
 def normalize_gt_asset(document_id: str, raw: Dict[str, Any]) -> Dict[str, Any]:
     """把 tests/annotations/<doc>/gt.json 的单条记录规范化。"""
     kind = raw.get("kind") or raw.get("type")
@@ -125,7 +131,7 @@ def normalize_gt_asset(document_id: str, raw: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError(
             f"{document_id}: GT 记录缺少 ident/caption_page: {raw!r}"
         )
-    ident = str(raw_ident)
+    ident = _normalize_ident(raw_ident)
     page = int(raw_page)
     occurrence = int(raw.get("occurrence") or 1)
     group_id = str(raw.get("group_id") or "")
@@ -156,7 +162,11 @@ def normalize_gt_asset(document_id: str, raw: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def normalize_prediction(document_id: str, raw: Dict[str, Any]) -> Dict[str, Any]:
+def normalize_prediction(
+    document_id: str,
+    raw: Dict[str, Any],
+    base_dir: Optional[Union[str, Path]] = None,
+) -> Dict[str, Any]:
     """把预测（legacy predictions.json 或正式 index.json）的单条规范化。
 
     字段映射（兼容两种格式）：
@@ -165,9 +175,14 @@ def normalize_prediction(document_id: str, raw: Dict[str, Any]) -> Dict[str, Any
       page  = caption_page 或 page
       bbox  = content_bboxes；缺失时回退 [final_bbox]，再回退 [content_bbox]
     has_bbox=False 表示「有条目但无图片/无框」，按方案 §2.2 计入漏检。
+
+    BUG-244：正式 index.json 的 ``file`` 指向实际导出的 PNG。给了 ``base_dir``
+    （通常是 index.json 所在目录）时按该目录解析，文件不存在即视为未导出——
+    否则「有框但图没写出来」会被算成有效结果，数量对齐与混正文都虚高。
+    仅当记录带 ``file`` 字段时才检查；legacy 预测没有该字段，保持原口径。
     """
     kind = raw.get("kind") or raw.get("type")
-    ident = str(raw.get("ident") or raw.get("id") or "")
+    ident = _normalize_ident(raw.get("ident") or raw.get("id") or "")
     page = int(raw.get("caption_page") or raw.get("page") or 0)
     occurrence = int(raw.get("occurrence") or 1)
     group_id = str(raw.get("group_id") or "")
@@ -176,6 +191,11 @@ def normalize_prediction(document_id: str, raw: Dict[str, Any]) -> Dict[str, Any
         single = raw.get("final_bbox") or raw.get("content_bbox")
         boxes_raw = [single] if single else []
     content = [BBox.from_any(b) for b in boxes_raw if b]
+    rel_file = raw.get("current_file") or raw.get("file")
+    if base_dir is not None and rel_file:
+        exported = Path(base_dir) / str(rel_file)
+        if not exported.exists():
+            content = []
     return {
         "key": asset_key(document_id, kind, ident, page, occurrence, group_id),
         "document_id": document_id,
@@ -211,6 +231,10 @@ def _candidate_score(gt: Dict[str, Any], pred: Dict[str, Any]) -> Optional[Tuple
     iou = inter / union if union > 0 else 0.0
     same_id = gt["ident"] == pred["ident"] and gt["occurrence"] == pred["occurrence"]
     tier = 0 if same_id else 1
+    # tier 1 是同页不同编号的兜底：必须真有重叠才配对。IoU=0 时强行配对会让
+    # 漏检与多检互相抵消（数量对齐虚高、missing/extra 虚低）。
+    if tier == 1 and iou <= 0.0:
+        return None
     return (tier, -iou)
 
 

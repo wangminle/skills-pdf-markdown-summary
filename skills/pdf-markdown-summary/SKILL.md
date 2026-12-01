@@ -7,7 +7,7 @@ description: Convert PDFs, especially research papers and technical reports, int
 
 Use this skill to convert PDFs into Markdown, extract Figure/Table PNG assets, and prepare text-plus-image materials for paper reading summaries.
 
-Current package version: **0.6.15**.
+Current package version: **0.6.16**.
 
 ## Core Workflow
 
@@ -47,9 +47,10 @@ python3 scripts/extract_pdf_assets.py --pdf "<paper>.pdf" --preset robust --layo
 ```
 
 `--layout-backend` (or env `PDF_SUMMARY_LAYOUT_BACKEND`): `off` (default) / `pymupdf4llm`.
-When enabled, extracts semantic layout regions for figure/table candidate seeding,
-full-page pairing, and boundary refinement. Emits shadow reports
+When enabled, extracts semantic layout regions for full-page pairing and boundary
+refinement, and emits shadow reports
 (`layout_integration.json`, `layout_pairing.json`, `layout_refinement.json`).
+Candidate seeding remains unimplemented; `layout_integration.json` is report-only, while full-page pairing and boundary refinement run when enabled.
 Requires `pip install -r requirements-layout.txt`; missing dependency falls back to `off`.
 See `references/cli-options.md` for details.
 

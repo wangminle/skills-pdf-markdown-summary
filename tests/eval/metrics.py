@@ -41,7 +41,7 @@ except ImportError:  # pragma: no cover
 
 COVERAGE_SCREEN_THRESHOLD = 0.995  # §2.5 筛查层阈值
 
-LinesProvider = Callable[[str, int], List[BBox]]
+LinesProvider = Callable[[str, int], Optional[List[BBox]]]
 
 
 def _is_truncated(gt: Dict[str, Any], pred_boxes: List[BBox]) -> Optional[bool]:
@@ -74,7 +74,12 @@ def _count_body_lines(
         inside = False
         for pb in pred_boxes:
             inter = pb.intersect(ln)
-            if inter is not None and (inter.y1 - inter.y0) >= 0.5 * h:
+            if (
+                inter is not None
+                and (inter.y1 - inter.y0) >= 0.5 * h
+                # 只看纵向会把另一栏同高度的行算成框内正文；横向至少覆盖一半行宽。
+                and (inter.x1 - inter.x0) >= 0.5 * (ln.x1 - ln.x0)
+            ):
                 inside = True
                 break
         if not inside:
@@ -128,10 +133,16 @@ def evaluate_document(
             )
             if lines_provider is not None:
                 lines = lines_provider(gt["document_id"], gt["caption_page"])
-                asset_region = [el["bbox"] for el in gt.get("elements") or []] or gb
-                n_lines = _count_body_lines(pb, asset_region, lines)
-                row["body_lines_in_box"] = n_lines
-                row["excess_body"] = n_lines > 1
+                if lines is None:
+                    # BUG-244：源文档缺失时混正文不可判定，保持 None 而不是 0。
+                    row["body_lines_in_box"] = None
+                    row["excess_body"] = None
+                    row["body_source_missing"] = True
+                else:
+                    asset_region = [el["bbox"] for el in gt.get("elements") or []] or gb
+                    n_lines = _count_body_lines(pb, asset_region, lines)
+                    row["body_lines_in_box"] = n_lines
+                    row["excess_body"] = n_lines > 1
             else:
                 row["body_lines_in_box"] = None
                 row["excess_body"] = None

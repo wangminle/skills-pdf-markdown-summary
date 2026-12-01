@@ -129,15 +129,19 @@ def download_document(entry: Dict[str, Any], root: Path = HOLDOUT_ROOT) -> Dict[
         with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response, open(
             temp_path, "wb"
         ) as output:
-            first = True
+            header = bytearray()
+            total_bytes = 0
             for chunk in iter(lambda: response.read(1024 * 1024), b""):
-                if first:
-                    if not chunk.startswith(b"%PDF-"):
+                total_bytes += len(chunk)
+                if len(header) < 5:
+                    header.extend(chunk[: 5 - len(header)])
+                    if len(header) >= 5 and not bytes(header).startswith(b"%PDF-"):
                         raise ValueError(f"下载内容不是 PDF：{entry['url']}")
-                    first = False
                 output.write(chunk)
-        if first:
+        if total_bytes == 0:
             raise ValueError(f"下载内容为空：{entry['url']}")
+        if not bytes(header).startswith(b"%PDF-"):
+            raise ValueError(f"下载内容不是 PDF：{entry['url']}")
         actual = sha256_of_file(temp_path)
         if expected and actual != expected:
             raise ValueError(f"下载内容与清单 sha256 不符（实际 {actual}）：{entry['url']}")
@@ -175,7 +179,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         if status == "ok":
             print(f"[齐全] {entry['id']}")
         elif status == "no-hash":
+            # 缺登记的哈希无法证明冻结集未被替换；--check 必须因此失败，
+            # 否则「文件头存在」就当成校验通过（BUG-247）。
             print(f"[待登记] {entry['id']}: 清单无 sha256，实际 {sha256_of_file(args.root / entry['id'] / entry['file'])}")
+            failures += 1
         else:
             print(f"[异常] {entry['id']}: {status}")
             failures += 1

@@ -30,6 +30,7 @@ The high-level shims live in `scripts/` and load their implementation from `scri
 | `--preset` | enum | `robust` | Asset extraction preset (only `robust`) |
 | `--allow-continued` | flag | off | Allow repeated-caption continuation items; matching captionless table pages are recovered automatically |
 | `--layout-model-detail` | enum | none | `layout_model.json` detail: `summary` / `blocks` / `full`; when omitted, asset extraction runs at `blocks`. `full` disables text truncation and exports every line-level text unit. An explicit value also exports the layout model when both `--images off` and `--tables off` are set; that layout-only run writes `layout_model.json` alone and leaves `index.json` and existing figure/table PNGs untouched. Before writing, the CLI rejects layout paths that resolve to the source PDF or another output, including link aliases |
+| `--layout-backend` | enum | none | Optional semantic layout backend forwarded to asset extraction: `off` / `pymupdf4llm`. When omitted, follows `PDF_SUMMARY_LAYOUT_BACKEND` (default `off`) |
 
 ## summarize_pdf
 
@@ -40,7 +41,9 @@ The high-level shims live in `scripts/` and load their implementation from `scri
 | `--allow-continued` | flag | off | Allow repeated-caption continuation items; matching captionless table pages are recovered automatically |
 | `--out-dir` | str | `<pdf-dir>/images` | Image output directory |
 | `--text-path` | str | none | Prepared plain-text path (used by reuse mode) |
-| `--reuse-existing` | flag | off | Reuse an existing `index.json` + text file instead of extracting again (`process_pdf` sets this automatically). The index must belong to the current PDF: it records the source PDF name and a `sha256:` content hash, and reuse is refused with exit 1 when either mismatches (another PDF in the same default `images/` dir, or a same-named PDF whose content changed) |
+| `--reuse-existing` | flag | off | Reuse an existing `index.json` + text file instead of extracting again (`process_pdf` sets this automatically). The index must belong to the current PDF: it records the source PDF name and a `sha256:` content hash, and reuse is refused with exit 1 when either mismatches (another PDF in the same default `images/` dir, or a same-named PDF whose content changed). `--text-path` must be a regular file distinct from the source PDF; missing images, unreadable text, or text that does not belong to this PDF also fail with exit 1 |
+| `--layout-model-detail` | enum | none | Forwarded to asset extraction when not reusing: `summary` / `blocks` / `full`. When omitted, extraction uses `blocks` |
+| `--layout-backend` | enum | none | Optional semantic layout backend forwarded to asset extraction: `off` / `pymupdf4llm`. When omitted, follows `PDF_SUMMARY_LAYOUT_BACKEND` |
 
 ## process_pdf
 
@@ -52,7 +55,10 @@ The high-level shims live in `scripts/` and load their implementation from `scri
 | `--preset` | enum | `robust` | Parameter preset |
 | `--allow-continued` | flag | off | Allow repeated-caption continuation items; matching captionless table pages are recovered automatically |
 | `--ocr` | enum | `off` | OCR mode (same as above: currently a pure no-op) |
-| `--layout-model-detail` | enum | `blocks` | Forward the selected `summary` / `blocks` / `full` layout detail level to `pdf_to_markdown` |
+| `--report-json` | str | none | Conversion report JSON output path, forwarded to `pdf_to_markdown` |
+| `--blocks-json` | str | none | Markdown blocks JSON output path, forwarded to `pdf_to_markdown` |
+| `--layout-model-detail` | enum | none | Forward the selected `summary` / `blocks` / `full` layout detail level to `pdf_to_markdown`. When omitted, asset extraction still writes `layout_model.json` at `blocks` |
+| `--layout-backend` | enum | none | Optional semantic layout backend forwarded to `pdf_to_markdown`: `off` / `pymupdf4llm`. When omitted, follows `PDF_SUMMARY_LAYOUT_BACKEND` |
 
 `process_pdf` computes asset/text paths that match `pdf_to_markdown`, then invokes `summarize_pdf` with `--reuse-existing` so the PDF is parsed only once.
 
@@ -192,9 +198,9 @@ Use `--below`/`--above` to force a direction when automatic detection picks the 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PDF_SKILL_PARSE_CACHE_MB` | `1024` | Cache budget in MiB; `0` disables caching, a non-integer value falls back to the default. Entries are evicted least-recently-used first; a single entry larger than the budget is not cached. |
-| `PDF_SKILL_CACHE_MUTATION_CHECK` | unset | Debug guard: any non-empty value enables it. Every cache hit is fingerprinted and compared with the stored value; a caller that mutated the cached object in place raises `RuntimeError`. Slows extraction, so use it for regression tests and debugging only |
+| `PDF_SKILL_CACHE_MUTATION_CHECK` | unset | Debug guard: truthy values (`1` / `true` / `yes` / `on`, case-insensitive) enable it; `0` / `false` / `no` / `off` / empty disable it. Every cache hit is fingerprinted and compared with the stored value; a caller that mutated the cached object in place raises `RuntimeError`. Slows extraction, so use it for regression tests and debugging only |
 
-A hit is served only when the page state (content streams, rotation, crop and media box) still matches and the file identity (real path, size, modification time) is unchanged. In-memory documents are never cached. The first `get_text("dict")` on a page in each document instance is always executed for real, because it changes how MuPDF renders that page afterwards and figure screenshots must stay byte-identical.
+A hit is served only when the page state (content streams digest, rotation, crop and media box) still matches and the file identity (real path, device/inode, size, modification/status time) is unchanged. In-memory documents are never cached. The first `get_text("dict")` on a page in each document instance is always executed for real, because it changes how MuPDF renders that page afterwards and figure screenshots must stay byte-identical.
 
 ## Common Tuning Scenarios
 

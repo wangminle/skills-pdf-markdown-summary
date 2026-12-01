@@ -108,7 +108,8 @@ def validate_output_targets(checks, *, protected_paths=None) -> List[str]:
             protected_ids.add((st.st_dev, st.st_ino))
         except OSError:
             continue
-    seen_outputs: Dict[str, str] = {}
+    seen_files: Dict[str, str] = {}
+    seen_dirs: Dict[str, str] = {}
     seen_output_ids: Dict[Tuple[int, int], str] = {}
     for path, expect_dir, label in checks:
         if not path:
@@ -123,20 +124,31 @@ def validate_output_targets(checks, *, protected_paths=None) -> List[str]:
             pass
         if real_path in protected_real or file_id in protected_ids:
             problems.append(f"{label}不能与源文件相同: {path}")
-        previous_label = seen_outputs.get(real_path)
-        if previous_label is None and file_id is not None:
-            previous_label = seen_output_ids.get(file_id)
-        if previous_label is not None:
-            problems.append(f"{label}与{previous_label}指向同一路径: {path}")
-        else:
-            seen_outputs[real_path] = label
-            if file_id is not None:
-                seen_output_ids[file_id] = label
         if expect_dir:
+            # 多个目录目标指向同一路径是合法用法（如 --out-dir out 与
+            # --out-text out/paper.txt 推出同一个文本目录），不能按文件
+            # 互撞处理；只有与文件目标同路径才是真冲突。
+            previous_label = seen_files.get(real_path)
+            if file_id is not None and previous_label is None:
+                previous_label = seen_output_ids.get(file_id)
+            if previous_label is not None:
+                problems.append(f"{label}与{previous_label}指向同一路径: {path}")
+            else:
+                seen_dirs.setdefault(real_path, label)
             if os.path.exists(path) and not os.path.isdir(path):
                 problems.append(f"{label}已存在同名文件，无法创建目录: {path}")
-        elif os.path.isdir(path):
-            problems.append(f"{label}指向已存在的目录，无法写入文件: {path}")
+        else:
+            previous_label = seen_files.get(real_path) or seen_dirs.get(real_path)
+            if previous_label is None and file_id is not None:
+                previous_label = seen_output_ids.get(file_id)
+            if previous_label is not None:
+                problems.append(f"{label}与{previous_label}指向同一路径: {path}")
+            else:
+                seen_files[real_path] = label
+                if file_id is not None:
+                    seen_output_ids[file_id] = label
+            if os.path.isdir(path):
+                problems.append(f"{label}指向已存在的目录，无法写入文件: {path}")
         if not os.path.exists(path):
             ancestor = _nearest_existing_ancestor(path)
             if ancestor is not None and not os.path.isdir(ancestor):
@@ -413,6 +425,7 @@ def write_index_json(
     qc_issues: Optional[List["QualityIssue"]] = None,
     extractor_version: str = "2.0.0",
     inventory: Optional[Dict[str, Any]] = None,
+    text_file: Optional[str] = None,
 ) -> Optional[str]:
     """
     写入扩展版 index.json，包含元数据便于复现和诊断。
@@ -467,12 +480,27 @@ def write_index_json(
     figures_list: List[Dict[str, Any]] = []
     tables_list: List[Dict[str, Any]] = []
 
+    # BUG-245：跨页续表的 occurrence 必须写进正式索引。评测器把索引当预测，
+    # 缺 occurrence 时默认 1；标注转换对跨页同 (kind, ident) 按页序递增，
+    # 两页都框对也会被配对成 50%。口径与 tests/eval/convert_labelme_to_gt.py
+    # 一致：同 kind+ident 按页码（再按原始顺序）从 1 递增。
+    occurrence_by_record: Dict[int, int] = {}
+    seen_occurrence: Dict[Tuple[str, str], int] = {}
+    for r in sorted(
+        records,
+        key=lambda item: (str(item.kind), str(item.ident), int(item.page or 0)),
+    ):
+        key = (str(r.kind), str(r.ident))
+        seen_occurrence[key] = seen_occurrence.get(key, 0) + 1
+        occurrence_by_record[id(r)] = seen_occurrence[key]
+
     for r in records:
         rel = _relative_output_path(r.out_path, base_dir)
         entry = {
             "type": r.kind,
             "id": r.ident,
             "page": r.page,
+            "occurrence": occurrence_by_record.get(id(r), 1),
             "caption": r.caption,
             "file": rel,
             # QA-05: 记录重命名映射（首次提取时 original == current == file）
@@ -505,6 +533,9 @@ def write_index_json(
         "meta": {
             "pdf": os.path.basename(pdf_path) if pdf_path else "",
             "pdf_hash": pdf_hash,
+            # 摘要复用（summarize_pdf --reuse-existing）据此确认纯文本与索引同源，
+            # 防止把另一份文档的文本当成当前 PDF 的产物（BUG-243）。
+            "text_file": os.path.basename(text_file) if text_file else "",
             "pages": pdf_pages,
             "extracted_at": datetime.now().isoformat(),
             "extractor_version": extractor_version,

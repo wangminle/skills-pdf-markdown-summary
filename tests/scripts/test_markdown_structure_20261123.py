@@ -471,7 +471,7 @@ def _inline_runs(markdown: str) -> List[Tuple[str, str]]:
                 italic = False
                 continue
             if child.type in ("text", "text_special", "code_inline"):
-                text = child.content
+                text = child.content.replace("\u200b", "")  # 样式分隔符不是正文
             elif child.type == "softbreak":
                 text = "\n"
             else:
@@ -1005,7 +1005,8 @@ def test_styled_unicode_bullets_render_as_real_lists_in_benchmark() -> None:
     tokens = MarkdownIt("commonmark").parse(markdown)
 
     assert "*•*" not in markdown
-    assert "- **Optimized Trade Execution via Reinforcement Learning [14].**" in markdown
+    # BUG-240 起字面方括号按 CommonMark 转义（渲染后仍是 [14]），断言同步转义形式
+    assert "- **Optimized Trade Execution via Reinforcement Learning \\[14].**" in markdown
     assert sum(token.type == "list_item_open" for token in tokens) >= 3
 
 

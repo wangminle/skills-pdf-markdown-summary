@@ -147,6 +147,123 @@ def test_bug154_rejects_layout_and_report_path_collision(tmp_path: Path) -> None
     assert not layout.exists() and not markdown.exists()
 
 
+# ---------------------------------------------------------------------------
+# CHK-101 重开 BUG-154：派生 JSON 与下游固定文件此前不在校验清单里
+# ---------------------------------------------------------------------------
+
+def _extract_into(source: Path, images: Path, *extra: str) -> int:
+    return extract_main([
+        "--pdf", str(source), "--out-dir", str(images),
+        "--out-text", str(source.parent / "text" / "paper.txt"), *extra,
+    ])
+
+
+@pytest.mark.parametrize("derived", ["gathered_text.json", "figure_contexts.json"])
+@pytest.mark.parametrize("link_kind", ["symlink", "hardlink"])
+def test_bug154_rejects_derived_json_alias_to_source(tmp_path: Path, derived: str, link_kind: str) -> None:
+    """结构化文本 JSON 与图表上下文 JSON 用 open("w") 写出，会穿透符号链接与硬链接。"""
+    source = tmp_path / "source.pdf"
+    _make_two_figure_pdf(source, "Derived alias")
+    images = tmp_path / "images"
+    images.mkdir()
+    (tmp_path / "text").mkdir()
+    alias = (tmp_path / "text" if derived == "gathered_text.json" else images) / derived
+    _make_file_alias(source, alias, link_kind)
+    original = source.read_bytes()
+
+    rc = _extract_into(source, images)
+
+    assert rc == 2
+    assert source.read_bytes() == original and source.read_bytes()[:5] == b"%PDF-"
+    assert not (images / "index.json").exists()
+
+
+@pytest.mark.parametrize("via_env", [False, True])
+def test_bug154_rejects_layout_backend_report_alias_to_source(tmp_path: Path, via_env: bool) -> None:
+    source = tmp_path / "source.pdf"
+    _make_two_figure_pdf(source, "Backend report")
+    images = tmp_path / "images"
+    images.mkdir()
+    (tmp_path / "text").mkdir()
+    _make_file_alias(source, images / "layout_pairing.json", "symlink")
+    original = source.read_bytes()
+    if via_env:
+        import os
+        previous = os.environ.get("PDF_SUMMARY_LAYOUT_BACKEND")
+        os.environ["PDF_SUMMARY_LAYOUT_BACKEND"] = "pymupdf4llm"
+        try:
+            rc = _extract_into(source, images)
+        finally:
+            if previous is None:
+                del os.environ["PDF_SUMMARY_LAYOUT_BACKEND"]
+            else:
+                os.environ["PDF_SUMMARY_LAYOUT_BACKEND"] = previous
+    else:
+        rc = _extract_into(source, images, "--layout-backend", "pymupdf4llm")
+
+    assert rc == 2
+    assert source.read_bytes() == original
+
+
+@pytest.mark.parametrize("entry", ["markdown", "process"])
+def test_bug154_markdown_output_cannot_land_on_downstream_index(tmp_path: Path, entry: str) -> None:
+    """Markdown 在资产提取之后才写出：输出路径落在 index.json 上会把刚生成的索引盖掉。"""
+    source = tmp_path / "source.pdf"
+    _make_two_figure_pdf(source, "Index collision")
+    images = tmp_path / "images"
+    args = ["--pdf", str(source), "--out", str(images / "index.json"), "--asset-dir", str(images)]
+
+    if entry == "markdown":
+        rc = pdf_to_markdown_main(args)
+    else:
+        from core.process_pdf import main as process_main
+
+        rc = process_main(args)
+
+    assert rc != 0
+    assert not images.exists()
+
+
+def test_bug154_report_json_cannot_land_on_plain_text(tmp_path: Path) -> None:
+    source = tmp_path / "source.pdf"
+    _make_two_figure_pdf(source, "Report collision")
+    out = tmp_path / "out"
+
+    # 纯文本输出按源文件名命名：source.pdf → text/source.txt
+    rc = pdf_to_markdown_main([
+        "--pdf", str(source), "--out", str(out / "paper.md"),
+        "--report-json", str(out / "text" / "source.txt"),
+    ])
+
+    assert rc == 2
+    assert not out.exists()
+
+
+def test_bug154_default_outputs_stay_distinct(tmp_path: Path) -> None:
+    """补全清单不得误伤常规用法：默认与显式路径下全部派生文件都正常生成且互不相同。"""
+    source = tmp_path / "source.pdf"
+    _make_two_figure_pdf(source, "Distinct outputs")
+    out = tmp_path / "out"
+    shared = tmp_path / "shared-assets"
+
+    assert pdf_to_markdown_main([
+        "--pdf", str(source), "--out", str(out / "paper.md"), "--asset-dir", str(shared),
+    ]) == 0
+
+    produced = [
+        out / "paper.md", out / "text" / "source.txt", out / "text" / "gathered_text.json",
+        out / "text" / "markdown_blocks.json", out / "text" / "conversion_report.json",
+        shared / "index.json", shared / "figure_contexts.json", shared / "layout_model.json",
+        shared / "run.log.jsonl",
+    ]
+    assert all(path.is_file() for path in produced), [str(p) for p in produced if not p.is_file()]
+    identities = {(p.stat().st_dev, p.stat().st_ino) for p in produced}
+    assert len(identities) == len(produced)
+    # 每个文件里是自己的内容：纯文本里有题注，索引能按 JSON 读出条目
+    assert "Figure 1" in (out / "text" / "source.txt").read_text(encoding="utf-8")
+    assert json.loads((shared / "index.json").read_text(encoding="utf-8"))["items"]
+
+
 @pytest.mark.parametrize("log_option", ["--log-file", "--log-jsonl"])
 def test_bug154_extract_rejects_log_path_equal_to_source_pdf(
     tmp_path: Path, log_option: str,

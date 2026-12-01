@@ -338,11 +338,17 @@ class FigureRefiner:
 
         current_bbox = list(ctx.candidate_bbox)
         step_results: List[RefinementResult] = []
+        # ADJ-020：质量评估基准取「边界守卫扩框之后」的框。候选比 legacy 内缩
+        # 超过阈值时守卫会把边界扩回 legacy，若仍拿扩前的候选框算 IoU/覆盖率，
+        # 这次纠偏会被当成精修偏离候选而扣分，结果降为 review_required。
+        baseline_bbox = list(ctx.candidate_bbox)
 
         for step in self.steps:
             result = step.apply(current_bbox, ctx)
             step_results.append(result)
             current_bbox = result.bbox
+            if getattr(step, "name", "") == "legacy_boundary_guard":
+                baseline_bbox = list(result.bbox)
 
         # 真实质量信号：正文污染 + 对象截断（不得硬编码）
         try:
@@ -354,13 +360,13 @@ class FigureRefiner:
         object_rects = list(ctx.image_rects or []) + list(ctx.vector_rects or [])
         truncated, _trunc_reason = detect_truncation(
             final_bbox=current_bbox,
-            candidate_bbox=ctx.candidate_bbox,
+            candidate_bbox=baseline_bbox,
             object_rects=object_rects,
         )
 
         quality = assess_quality(
             final_bbox=current_bbox,
-            candidate_bbox=ctx.candidate_bbox,
+            candidate_bbox=baseline_bbox,
             text_pollution=bool(polluted),
             truncation=bool(truncated),
             warnings=[f"{r.step_name}: {r.direction}({r.move_amount:.1f}pt)" for r in step_results if r.moved],

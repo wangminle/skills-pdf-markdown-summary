@@ -326,7 +326,7 @@ def _actual_column_gutter(
     units = (getattr(model, 'text_units', None) or {}).get(page_num) or []
     lines = [
         unit for unit in units
-        if getattr(unit, 'column', -1) in (0, 1) and unit.bbox.width <= page_width * 0.55
+        if getattr(unit, 'column', -1) in (0, 1) and unit.bbox.width <= page_width * 0.62
     ]
     left = [unit for unit in lines if unit.column == 0]
     right = [unit for unit in lines if unit.column == 1]
@@ -348,6 +348,21 @@ def _actual_column_gutter(
     if len(left_ends) < 3 or len(left) - len(left_ends) > 1:
         return None
     return max(left_ends), right_start
+
+
+def _page_has_two_column_text(model: Any, page_num: int, page_width: float) -> bool:
+    """本页是否有左右两栏的窄行（各至少 3 行）。
+
+    版式模型的双栏结论是文档级的：正文到后面才分栏、或单栏正文后接双栏参考文献的文档里，
+    前面的单栏页没有这样的行，不能按别的页的栏沟收窄这一页的图。
+    """
+    units = (getattr(model, 'text_units', None) or {}).get(page_num) or []
+    counts = [0, 0]
+    for unit in units:
+        column = getattr(unit, 'column', -1)
+        if column in (0, 1) and unit.bbox.width <= page_width * 0.62:
+            counts[column] += 1
+    return counts[0] >= 3 and counts[1] >= 3
 
 
 def refine_clip_x_range(
@@ -373,9 +388,9 @@ def refine_clip_x_range(
     解决双栏/半栏场景下截取全页宽度导致混入另一栏正文的问题。
 
     策略：
-    1. 如果有版式模型且检测到双栏，使用栏边界缩小 x 范围；题注同时伸进左右两栏
-       （通栏图表）时不按栏收窄，朝向栏沟一侧的余量不越过栏沟
-    2. 根据图注 x 位置确定所属列
+    1. 如果有版式模型且检测到双栏，使用栏边界缩小 x 范围；题注或图的内容伸进左右
+       两栏（通栏图表）时不按栏收窄，朝向栏沟一侧的余量不越过栏沟
+    2. 根据图注 x 位置确定所属列；图的内容越过页面中线时不按题注位置收窄
     3. 筛选在裁剪区域 y 范围内的对象，用其 x union 缩小范围
     4. 确保 x 范围不小于页面宽度的 min_width_ratio
 
@@ -421,15 +436,51 @@ def refine_clip_x_range(
         col_width = (page_width - column_gap) / 2.0
         return col_width >= page_width * 0.20
 
-    # 策略1：版式模型双栏检测
+    page_center = page_rect.x0 + page_width / 2
+    caption_center = (caption_rect.x0 + caption_rect.x1) / 2
+    # 通栏图表的题注向左右两栏各伸进去一段，单栏题注不可能伸进另一栏。只按题注中心偏向
+    # 中线哪一侧定栏位，中心偏 1pt 就会把通栏图截成半幅。
+    span_reach = max(6.0, page_width * 0.04)
+
+    def _band_objects() -> List[Any]:
+        """与当前裁剪框纵向重叠的位图与矢量对象。
+
+        横贯页面的细线是分隔线而不是图的内容，不计入。同高度并排的邻栏图
+        各自独立，不能先做全局 union 再判跨栏，否则两张半栏图会被当成通栏。
+        """
+        return [
+            r for r in image_rects + vector_rects
+            if r.height >= 1.5 and r.width > 0 and (r & clip).height >= 0.3 * r.height
+        ]
+
+    def _content_reaches_far_side(side: str, split_x: float, far_edge: float) -> bool:
+        """是否存在从题注所在一侧越过 far_edge 伸进另一侧的单个原生对象。
+
+        题注只说明它自己有多宽：短题注、靠左（靠右）的题注配通栏图时，题注的横向
+        位置不代表内容范围，按题注位置收窄会把图截成半幅。对象须从题注所在一侧
+        延伸过去，整体落在另一侧的对象（邻栏里没有题注的内容）不算。
+        """
+        for extent in _band_objects():
+            if side == "left":
+                if extent.x0 < split_x and extent.x1 > far_edge + span_reach:
+                    return True
+            elif extent.x1 > split_x and extent.x0 < far_edge - span_reach:
+                return True
+        return False
+
+    content_spans = False
+    # 策略 1 一旦按实测栏沟收窄过，策略 2 不得再用页面中线二次裁切：
+    # 版心/栏宽不等（ADJ-017）时栏沟不在页面正中，中线裁切会把整栏切掉。
+    column_geometry_applied = False
+
+    # 策略1：版式模型双栏检测。只用于本页确有两栏文字的页；单栏页走下面按页面中线的判断
     if (
         infer_columns
         and layout_model is not None
         and layout_model.num_columns >= 2
         and _has_trustworthy_column_geometry(layout_model)
+        and _page_has_two_column_text(layout_model, page_num, page_width)
     ):
-        page_center = page_rect.x0 + page_width / 2
-        caption_center = (caption_rect.x0 + caption_rect.x1) / 2
         column_gap = layout_model.column_gap if hasattr(layout_model, 'column_gap') else 20.0
         left_end = page_center - column_gap / 2      # 左栏文字右缘
         right_start = page_center + column_gap / 2   # 右栏文字起点
@@ -442,27 +493,75 @@ def refine_clip_x_range(
             and abs(actual_gutter[1] - right_start) <= tolerance
         ):
             left_end, right_start = actual_gutter
-        # 通栏图表的题注向左右两栏各伸进去一段，单栏题注不可能伸进另一栏。只按题注
-        # 中心偏向中线哪一侧定栏位，中心偏 1pt 就会把通栏图截成半幅。
-        span_reach = max(6.0, page_width * 0.04)
         caption_spans_columns = (
             caption_rect.x0 < left_end - span_reach
             and caption_rect.x1 > right_start + span_reach
         )
-
-        if caption_spans_columns:
-            if debug:
-                print("Column clamp skipped: caption spans both columns")
         # 左右栏以栏沟中点为界，版心不在页面正中时它不等于页面中线
-        elif caption_center < (left_end + right_start) / 2:
-            col_left = layout_model.margin_left if hasattr(layout_model, 'margin_left') else page_rect.x0 + 30
-            x_left = max(x_left, col_left - x_margin)
+        split_x = (left_end + right_start) / 2
+        caption_side = "left" if caption_center < split_x else "right"
+        content_spans = caption_spans_columns or _content_reaches_far_side(
+            caption_side, split_x,
+            right_start if caption_side == "left" else left_end,
+        )
+
+        if content_spans:
+            if debug:
+                print("Column clamp skipped: caption or content spans both columns")
+        elif caption_side == "left":
+            col_left = getattr(layout_model, 'margin_left', None)
+            if col_left is None:
+                col_left = page_rect.x0 + 30
+            x_left = max(x_left, float(col_left) - x_margin)
             # 外扩余量不得越过栏沟伸进邻栏文字
             x_right = min(x_right, left_end + x_margin, right_start - 2.0)
+            column_geometry_applied = True
         else:
-            col_right = layout_model.margin_right if hasattr(layout_model, 'margin_right') else page_rect.x1 - 30
+            col_right = getattr(layout_model, 'margin_right', None)
+            if col_right is None:
+                col_right = page_rect.x1 - 30
             x_left = max(x_left, right_start - x_margin, left_end + 2.0)
-            x_right = min(x_right, col_right + x_margin)
+            x_right = min(x_right, float(col_right) + x_margin)
+            column_geometry_applied = True
+    else:
+        # 单栏文档或栏位几何不可信：以页面中线为界，内容越过中线伸进另一侧时同样不按题注收窄。
+        # 细线表格横线/细线图（height < 1.5）或跨越中线的表格/文本行在 _band_objects 里
+        # 被过滤掉了，这里在单栏分支补充同口径的跨中线检测，避免把跨栏细线表拦腰切半。
+        def _thin_or_text_reaches_far_side(side: str) -> bool:
+            for r in vector_rects:
+                if r.height <= 0 or r.height >= 1.5 or r.width <= 0:
+                    continue
+                # 排除横贯整页的页眉/页脚分隔线（>= 90% 页宽），保留表格横线与细线图
+                if r.width < page_width * 0.35 or r.width >= page_width * 0.90:
+                    continue
+                if (r & clip).height < 0.3 * r.height:
+                    continue
+                if side == "left" and r.x0 < page_center and r.x1 > page_center + span_reach:
+                    return True
+                if side == "right" and r.x1 > page_center and r.x0 < page_center - span_reach:
+                    return True
+            for rect, _size, text in text_lines or []:
+                if not str(text).strip():
+                    continue
+                lr = fitz.Rect(rect)
+                if lr.width <= 0 or lr.height <= 0 or (lr & clip).height < 0.5 * lr.height:
+                    continue
+                if side == "left" and lr.x0 < page_center and lr.x1 > page_center + span_reach:
+                    return True
+                if side == "right" and lr.x1 > page_center and lr.x0 < page_center - span_reach:
+                    return True
+            return False
+
+        if caption_rect.x1 < page_center:
+            content_spans = (
+                _content_reaches_far_side("left", page_center, page_center)
+                or _thin_or_text_reaches_far_side("left")
+            )
+        elif caption_rect.x0 > page_center:
+            content_spans = (
+                _content_reaches_far_side("right", page_center, page_center)
+                or _thin_or_text_reaches_far_side("right")
+            )
 
     def _band_has_native_evidence() -> bool:
         """裁剪带内是否存在原生对象/文本证据。
@@ -496,10 +595,15 @@ def refine_clip_x_range(
         except Exception:
             return False
 
-    # 策略2：根据图注 x 位置判断列归属
+    # 策略2：根据图注 x 位置判断列归属；内容已越过中线时题注位置不代表内容范围
     caption_width = caption_rect.width
-    if infer_columns and caption_width > 0 and caption_width < page_width * 0.6:
-        page_center = page_rect.x0 + page_width / 2
+    if (
+        infer_columns
+        and caption_width > 0
+        and caption_width < page_width * 0.6
+        and not content_spans
+        and not column_geometry_applied
+    ):
         column_clamp_trusted = _band_has_native_evidence()
         if caption_rect.x1 < page_center:
             if x_right > page_center + 20 and not (
@@ -513,9 +617,12 @@ def refine_clip_x_range(
                 x_left = max(x_left, page_center + 5)
 
     # 策略3：用裁剪区域 y 范围内的对象 x 边界缩小范围
+    # 采样必须落在策略 1/2 已经收窄的横向范围内；用原始全宽 clip 采样时，
+    # 邻栏对象会一起进来，被抵消后这一步恒等于不生效。
+    probe_clip = fitz.Rect(x_left, clip.y0, x_right, clip.y1)
     objects_in_y = []
     for r in image_rects + vector_rects:
-        inter = r & clip
+        inter = r & probe_clip
         if inter.width > 0 and inter.height > 0:
             y_overlap = inter.height / max(1.0, r.height)
             if y_overlap > 0.3:
@@ -532,7 +639,7 @@ def refine_clip_x_range(
             or rect.x0 > page_rect.x1 - 0.10 * page_width
         ):
             continue
-        inter = rect & clip
+        inter = rect & probe_clip
         if inter.width > 0 and inter.height >= 0.5 * rect.height:
             objects_in_y.append(rect)
 
@@ -547,7 +654,13 @@ def refine_clip_x_range(
 
             caption_in_candidate = (caption_rect.x0 >= candidate_left - x_margin and
                                      caption_rect.x1 <= candidate_right + x_margin)
-            if caption_in_candidate:
+            # 题注整体落在裁剪带纵向范围之外（表题注通常在表下方）时，横向
+            # 收缩不可能切到题注，不应因为题注比内容宽就放弃按内容收缩。
+            caption_outside_band = (
+                float(caption_rect.y0) >= float(clip.y1) + 2.0
+                or float(caption_rect.y1) <= float(clip.y0) - 2.0
+            )
+            if caption_in_candidate or caption_outside_band:
                 x_left = max(x_left, candidate_left)
                 x_right = min(x_right, candidate_right)
 

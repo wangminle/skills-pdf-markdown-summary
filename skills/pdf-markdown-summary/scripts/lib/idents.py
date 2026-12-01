@@ -94,15 +94,16 @@ TABLE_CN_RE = re.compile(
 
 
 def line_text_skip_superscript(spans) -> str:
-    """拼接行文本，剔除上角标 span（PyMuPDF flags bit0）。
+    """拼接行文本，剔除上角标 span（PyMuPDF flags bit0）与零宽空格。
 
     表体行的上角标脚注编号（如 "Table²"）在文本层与标签词融合成
     "Table2"，会被题注正则当成真实题注。题注编号本身不会是上角标，
-    剔除不影响真实题注。
+    剔除不影响真实题注。PDF 在样式交界处插入的 U+200B 同样不可见，
+    一并剔除，避免零宽空格随题注进入索引与 Markdown/HTML。
     """
     return "".join(
         sp.get("text", "") for sp in spans if not (sp.get("flags", 0) & 1)
-    )
+    ).replace("\u200b", "")
 
 
 def stable_debug_number(ident: str, modulo: int = 1000) -> int:

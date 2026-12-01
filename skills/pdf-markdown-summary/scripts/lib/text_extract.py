@@ -30,6 +30,7 @@ from contextvars import ContextVar
 from statistics import median
 from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Tuple
 
+from .markdown import escape_literal_markdown
 from .pdf_backend import PDFDocument, create_rect, managed_pdf_document, open_pdf
 
 # 避免循环导入
@@ -244,11 +245,19 @@ def _span_is_italic(span: Dict[str, Any]) -> bool:
 
 
 _STYLE_MARKERS = {"b": "**", "i": "*", "bi": "***"}
+# 相邻星号 run 之间必须隔开，否则 CommonMark 会把 ** 与 *** 连成 4～5 个星号。
+# 用空 HTML 注释而不是 U+200B：零宽空格会进 text token，复制正文时带着不可见字符。
+_STYLE_RUN_SEPARATOR = "<!-- -->"
 
 
 def _escape_literal_markdown(text: str) -> str:
-    """把纯文本中的字面星号与反斜杠转义，样式标记不经过本函数。"""
-    return text.replace("\\", "\\\\").replace("*", "\\*")
+    """转义纯文本里会被 CommonMark 解释的字面标记，样式标记不经过本函数。
+
+    与渲染阶段共用 lib.markdown.escape_literal_markdown：下划线、反引号、方括号、
+    波浪线、自动链接与实体引用此前不转义，正文里的这些字符会被解释成强调、代码、
+    链接或别的字符（CHK-101 / BUG-240）。
+    """
+    return escape_literal_markdown(text)
 
 
 def _ends_with_odd_backslashes(text: str) -> bool:
@@ -311,9 +320,16 @@ def strip_inline_markdown(rich: str) -> str:
     i, n = 0, len(rich)
     while i < n:
         ch = rich[i]
-        if ch == "\\" and i + 1 < n and rich[i + 1] in "\\*_":
+        # 反斜杠转义的范围与 escape_literal_markdown 一致
+        if ch == "\\" and i + 1 < n and rich[i + 1] in "\\*_`[~<&":
             out.append(rich[i + 1])
             i += 2
+            continue
+        if ch == "\u200b":
+            i += 1
+            continue
+        if rich.startswith(_STYLE_RUN_SEPARATOR, i):
+            i += len(_STYLE_RUN_SEPARATOR)
             continue
         if ch == "*":
             j = i
@@ -322,7 +338,10 @@ def strip_inline_markdown(rich: str) -> str:
             before = rich[i - 1] if i else ""
             after = rich[j] if j < n else ""
             touches_text = (after and not after.isspace()) or (before and not before.isspace())
-            if j - i <= 3 and touches_text:
+            # CommonMark 只认 1～3 个星号为强调标记。相邻样式 run 在
+            # format_spans_as_markdown 里用空 HTML 注释隔开，这里不再把 4+ 连
+            # 星号当样式放行——那会让自检通过、真实渲染却向正文注入星号。
+            if 1 <= (j - i) <= 3 and touches_text:
                 i = j  # 样式标记
                 continue
         out.append(ch)
@@ -340,10 +359,15 @@ _SCAN_CONTEXT: ContextVar[Optional[Dict[str, Any]]] = ContextVar(
 
 
 def sanitize_extracted_text(text: str) -> str:
-    """剔除提取文本中的 C0 控制字符与 DEL，保留换行、回车与制表符。"""
+    """剔除提取文本中的 C0 控制字符、DEL 与零宽空格（U+200B）。
+
+    零宽空格是排版换行用的不可见字符，PDF 常在相邻样式 run 的交界处插入；
+    保留下来会原样混进 Markdown/HTML 正文（肉眼不可见，复制与检索却会带上）。
+    换行、回车与制表符照常保留。
+    """
     if not text:
         return ""
-    return _CONTROL_CHARS_RE.sub("", text)
+    return _CONTROL_CHARS_RE.sub("", text).replace("\u200b", "")
 
 
 @contextmanager
@@ -438,6 +462,8 @@ def format_spans_as_markdown(spans: List[Dict[str, Any]]) -> str:
                     ch = _trailing_marker_char_needs_escape(parts[-1])
                     if ch:
                         parts[-1] = parts[-1][:-1] + "\\" + ch  # 会并入开标记
+                if open_marker and parts and parts[-1].endswith("*") and marker.startswith("*"):
+                    parts.append(_STYLE_RUN_SEPARATOR)
                 parts.append(marker + core + marker)
                 open_marker = True
                 core = ""
@@ -551,19 +577,41 @@ def classify_block_column(
     page_width: float,
     *,
     is_dual_column: bool,
+    split_x: Optional[float] = None,
 ) -> Tuple[int, bool]:
     """返回 (column, is_full_width)。双栏通栏记 column=-1。"""
     if not is_dual_column or page_width <= 0:
         return -1, False
     x0, _y0, x1, _y1 = bbox
     width = max(0.0, x1 - x0)
-    mid = page_width * 0.5
+    mid = float(split_x) if split_x is not None else page_width * 0.5
     spans_mid = x0 < mid - 8.0 and x1 > mid + 8.0
+    # 通栏以是否跨过实测栏沟（或页面中线）为准。0.68 会让 56%～67% 宽的
+    # 通栏块切不断栏带；0.55 足以排除窄的中线附近碎片。不等宽左栏只要
+    # 不越过 split_x 就不会被判成通栏。
     wide = width >= page_width * 0.55
     if spans_mid and wide:
         return -1, True
     x_center = (x0 + x1) / 2.0
     return (0 if x_center < mid else 1), False
+
+
+def _page_gutter_split(
+    peaks: Tuple[float, float],
+    x0_values: List[float],
+    width_values: List[float],
+    page_width: float,
+) -> float:
+    """由左右栏起点估计栏沟中点，供归栏使用。"""
+    left_peak, right_peak = peaks
+    tolerance = max(6.0, page_width * 0.03)
+    left_widths = [
+        width for x0, width in zip(x0_values, width_values)
+        if abs(x0 - left_peak) <= tolerance
+    ]
+    left_width = float(median(left_widths)) if left_widths else max(0.0, right_peak - left_peak)
+    left_end = left_peak + left_width
+    return (left_end + right_peak) / 2.0
 
 
 def _promote_centered_headings(
@@ -618,7 +666,7 @@ def _promote_centered_interruptions(
             continue
         mid = page_width * 0.5
         for para in page_paras:
-            if para.is_heading or para.is_full_width or para.para_type != "paragraph":
+            if para.is_heading or para.is_full_width or para.para_type not in ("paragraph", "caption"):
                 continue
             x0, y0, x1, y1 = para.bbox
             if not (x0 < mid - 8.0 and x1 > mid + 8.0):
@@ -1015,11 +1063,11 @@ def _page_line_samples(
             main_span = max(spans, key=lambda sp: len(str(sp.get("text", "") or "")))
             font_size = float(main_span.get("size", 0) or 0)
             width = max(0.0, float(lb[2]) - float(lb[0]))
-            if width >= pw * 0.55:
+            if width >= pw * 0.60:
                 sample["wide_chars"] += len(line_text)
                 sample["wide_lines"] += 1
                 sample["wide_sizes"].append(font_size)
-            elif pw * 0.12 <= width < pw * 0.52 and len(line_text) >= 8:
+            elif pw * 0.12 <= width < pw * 0.60 and len(line_text) >= 8:
                 sample["narrow_chars"] += len(line_text)
                 sample["x0"].append(float(lb[0]))
                 sample["widths"].append(width)
@@ -1038,6 +1086,9 @@ def _page_line_samples(
         if len(keep) != len(sample["narrow_sizes"]):
             sample["x0"] = [sample["x0"][index] for index in keep]
             sample["widths"] = [sample["widths"][index] for index in keep]
+            # 尺寸列表与 x0/widths 一起过滤：漏更会让 _page_is_side_by_side_table
+            # 用错位后的中位字号判断「通栏正文行」。
+            sample["narrow_sizes"] = [sample["narrow_sizes"][index] for index in keep]
             sample["narrow_line_chars"] = [sample["narrow_line_chars"][index] for index in keep]
             sample["narrow_line_counts"] = [sample["narrow_line_counts"][index] for index in keep]
             sample["narrow_chars"] = sum(sample["narrow_line_chars"])
@@ -1059,7 +1110,19 @@ def _page_is_wide_dominated(sample: Dict[str, Any]) -> bool:
     if not line_counts:
         return False
     median_lines = float(median(line_counts))
-    return median_lines <= 1.5 and sample["narrow_chars"] >= sample["wide_chars"] * 0.5
+    if median_lines > 1.5:
+        return False
+    # 「窄行都是单行块」也可能来自单行式参考文献、短段落这类真正的双栏正文。
+    # 只有窄行自身构成清晰双峰、且字符占比明显压过通栏正文（或单页窄行数量
+    # 充裕）时才放行；5 行通栏正文配少量紧凑双列表格行不放行（CHK-094/BUG-264）。
+    page_width = float(sample.get("page_width") or 0.0)
+    if (
+        page_width > 0
+        and (sample["narrow_chars"] >= sample["wide_chars"] * 1.5 or len(line_counts) >= 14)
+        and _column_peaks(sample["x0"], sample["widths"], page_width) is not None
+    ):
+        return False
+    return True
 
 
 # 两列之间的留白超过它（pt 与页宽比例取大者）就远超正常栏距：双栏正文的栏距
@@ -1177,10 +1240,35 @@ def _column_peaks(
     peak1_x = sum(bin_values[top_peaks[0]]) / len(bin_values[top_peaks[0]])
     peak2_x = sum(bin_values[top_peaks[1]]) / len(bin_values[top_peaks[1]])
     peak_sep = peak2_x - peak1_x
-    med_line_width = float(median(width_values))
-    candidate_gap = peak_sep - med_line_width
+    # 两峰间距 = 左栏宽度 + 栏沟，与右栏宽度无关。左右栏等宽时按全体行宽中位数
+    # 估算等价；左窄右宽（ADJ-017）时全体中位数会被右栏拉大导致 candidate_gap <= 0。
+    # 仅在左栏起点位于左侧合理边距内（<= 25% 页宽）、左右峰簇各有 ≥3 条样本
+    # 且两栏中位行宽均 ≥ 0.24 * page_width 时采用左栏中位行宽：
+    # - 支持左窄右宽（如 27%+57%）与左宽右窄不等宽双栏（ADJ-017/BUG-269）；
+    # - 拦截居中窄双列表格（gpt-5 p36，p1=33% 页宽）与窄右侧标签列（NIST p18-49，
+    #   右列宽 19%～22.9% 页宽）。其余场景回退全体中位数。
+    cluster_tol = max(12.0, page_width * 0.04)
+    left_widths = [
+        w for x, w in zip(x0_values, width_values)
+        if abs(x - peak1_x) <= cluster_tol and x + w <= peak2_x + cluster_tol
+    ]
+    right_widths = [
+        w for x, w in zip(x0_values, width_values)
+        if abs(x - peak2_x) <= cluster_tol
+    ]
+    if (
+        peak1_x <= 0.25 * page_width
+        and len(left_widths) >= 3
+        and len(right_widths) >= 3
+        and float(median(left_widths)) >= 0.24 * page_width
+        and float(median(right_widths)) >= 0.24 * page_width
+    ):
+        ref_left_width = float(median(left_widths))
+    else:
+        ref_left_width = float(median(width_values))
+    candidate_gap = peak_sep - ref_left_width
     valid_gap = 0 < candidate_gap <= 0.30 * page_width
-    valid_sep = 0.18 * page_width <= peak_sep <= 0.60 * page_width
+    valid_sep = 0.18 * page_width <= peak_sep <= 0.70 * page_width
     if not (valid_gap and valid_sep):
         return None
     return peak1_x, peak2_x
@@ -1210,7 +1298,17 @@ def detect_dual_column_from_blocks(
         if _page_offers_column_evidence(sample)
     ]
     dual_candidate_pages = sum(1 for sample in eligible if len(sample["x0"]) >= 6)
-    if wide_dominated_pages >= 8 and wide_dominated_pages >= dual_candidate_pages * 6:
+    # 满宽主导页远多于候选页时否决（BUG-170）。但有页面的逐页栏位证据成立时，文档里
+    # 确有双栏页，不能否决：正文到后面才分栏的文档，前面会有很多满宽的引言、目录页。
+    confirmed_dual_pages = sum(
+        1 for sample in eligible
+        if _column_peaks(sample["x0"], sample["widths"], sample["page_width"]) is not None
+    )
+    if (
+        wide_dominated_pages >= 8
+        and wide_dominated_pages >= dual_candidate_pages * 6
+        and not confirmed_dual_pages
+    ):
         return False
     x0_values = [value for sample in eligible for value in sample["x0"]]
     width_values = [value for sample in eligible for value in sample["widths"]]
@@ -1325,8 +1423,9 @@ _CONTENTS_HEADINGS = {"contents", "table of contents", "目录", "目 录"}
 
 
 _CAPTION_KIND_PREFIX_RE = re.compile(
-    r"^(?:(?:extended\s+data\s+figure|supplementary\s+(?:figure|table)|"
-    r"figure|fig\.?|table|tab\.?)\b|图|图表|附图|表)",
+    r"^(?:(?:(?:extended\s+data|supplementary)\s+)?(?:figure|table)\b|"
+    r"(?:(?:extended\s+data|supplementary)\s+)?(?:fig|tab)(?:\.(?=\s|\d|$)|\b)|"
+    r"图|图表|附图|表)",
     re.IGNORECASE,
 )
 _UNICODE_LIST_BULLET_RE = re.compile(r"^[•▪▫◦‣⁃➢➣➤]\s*\S")
@@ -1335,6 +1434,9 @@ _ORDERED_LIST_ITEM_RE = re.compile(
     r"^(?:\d{1,3}[.)]|(?:\(|\[)(?:\d{1,3}|[A-Za-z]|[ivxlcdm]{1,4})(?:\)|\])|[A-Za-z]\))\s+\S"
 )
 _ORDERED_MARKER_RE = re.compile(r"^([0-9]{1,3})([.)])(?=[ \t])")
+# 仅「整行就是一个负数」才排除出列表；"- 10% improvement" 是真实的破折号列表项。
+# 原判据 "-\s*\d" 会把后者当负数，整块列表结构随之丢失。
+_NEGATIVE_NUMBER_LINE_RE = re.compile(r"^[−-]\s*\d+(?:\.\d+)?\s*%?\s*$")
 
 
 def _looks_like_caption_block(text: str) -> bool:
@@ -1351,7 +1453,10 @@ def _has_list_marker_line(line: str) -> bool:
     stripped = (line or "").strip()
     if not stripped:
         return False
-    if re.match(r"^(?:[-*+]\s*[-*+]{2,}|-\s*\d)", stripped):
+    if re.match(r"^(?:[-*+]\s*[-*+]{2,})", stripped):
+        return False
+    if _NEGATIVE_NUMBER_LINE_RE.match(stripped):
+        # 整行只有 "-0.69" / "- 10%" 这类负数，不是列表项
         return False
     return bool(
         _UNICODE_LIST_BULLET_RE.match(stripped)
@@ -1371,7 +1476,9 @@ def _looks_like_list_item(text: str, *, allow_single_non_unicode: bool = False) 
     stripped = (text or "").strip()
     if not stripped:
         return False
-    if re.match(r"^(?:[-*+]\s*[-*+]{2,}|-\s*\d)", stripped):
+    if re.match(r"^(?:[-*+]\s*[-*+]{2,})", stripped):
+        return False
+    if _NEGATIVE_NUMBER_LINE_RE.match(stripped):
         return False
     if _UNICODE_LIST_BULLET_RE.match(stripped):
         return True
@@ -1610,6 +1717,9 @@ def _apply_toc_fallback(
         ):
             para.is_heading = True
             para.para_type = "heading"
+            # 标题不走行内样式渲染；升级后必须清掉 rich_text，否则残留的
+            # 星号标记会被当作正文标题文字原样转义进 Markdown。
+            para.rich_text = ""
             if _has_explicit_heading_numbering(para.text):
                 para.heading_level = infer_heading_level(
                     para.text, font_size=para.font_size, typical_font_size=body_font_size,
@@ -1749,12 +1859,15 @@ def _find_page_number_blocks(
             relative_y > 0.5,
         ))
 
-    groups: Dict[Tuple[int, int, int], List[Tuple[int, int]]] = {}
-    by_page_and_offset: Dict[Tuple[int, int], List[Tuple[int, int, int]]] = {}
+    groups: Dict[Tuple[int, int, int, bool], List[Tuple[int, int]]] = {}
+    by_page_and_offset: Dict[Tuple[int, int], List[Tuple[int, int, int, bool]]] = {}
     for index, page, offset, x_bucket, depth_bucket, is_footer in candidates:
-        if is_footer:
-            groups.setdefault((offset, x_bucket, depth_bucket), []).append((index, page))
-        by_page_and_offset.setdefault((page, offset), []).append((index, x_bucket, depth_bucket))
+        # 页眉与页脚是两个独立命名空间：fixed 页眉页码此前被 is_footer 过滤，
+        # 永远进不了跨页同位置确认，页眉纯数字页码 100% 漏检。
+        groups.setdefault((offset, x_bucket, depth_bucket, is_footer), []).append((index, page))
+        by_page_and_offset.setdefault((page, offset), []).append(
+            (index, x_bucket, depth_bucket, is_footer)
+        )
 
     confirmed: set[int] = set()
     for indices in groups.values():
@@ -1762,11 +1875,17 @@ def _find_page_number_blocks(
             confirmed.update(index for index, _page in indices)
 
     # 交替页码要求相邻页、相同的印刷页码偏移、镜像侧边及近似的页边距离。
-    # 单个恰好等于页序的正文数字，或相邻页中部的连续数值，都没有这组证据。
-    for index, page, offset, x_bucket, depth_bucket, _is_footer in candidates:
-        for other, other_x, other_depth in by_page_and_offset.get((page + 1, offset), ()):
+    # 同侧（同页眉或同页脚）左右镜像按 10% 边缘带放行；跨顶/底（奇数页左下、
+    # 偶数页右上，兼容既有 CHK-095 交替页码回归）仅在双端均位于 <=5% 极贴边
+    # （depth_bucket <= 1）时放行，防止 6%~10% 带内的孤立数字跨顶/底误配对。
+    for index, page, offset, x_bucket, depth_bucket, is_footer in candidates:
+        for other, other_x, other_depth, other_footer in by_page_and_offset.get(
+            (page + 1, offset), ()
+        ):
+            side_ok = (is_footer == other_footer) or (depth_bucket <= 1 and other_depth <= 1)
             if (
-                (x_bucket - 10) * (other_x - 10) < 0
+                side_ok
+                and (x_bucket - 10) * (other_x - 10) < 0
                 and abs(x_bucket - other_x) >= 6
                 and abs(x_bucket + other_x - 20) <= 2
                 and abs(depth_bucket - other_depth) <= 1
@@ -1891,8 +2010,21 @@ def gather_structured_text(
 
     page_number_blocks = _find_page_number_blocks(all_blocks)
     threshold = max(2, page_count * 0.3)
-    header_counts = Counter(text for _index, text in header_candidates)
-    footer_counts = Counter(text for _index, text in footer_candidates)
+
+    def _page_dedup_counts(candidates: List[Tuple[int, str]]) -> Counter:
+        """按页去重计数页眉/页脚候选：同页两栏出现同名小节只算一次。
+
+        此前按块计数，单页左右栏各有一个 "Input data" 就会被当成跨页重复
+        页眉删掉（两栏同名的真实小节因此从 Markdown 里消失）。
+        """
+        pages_by_text: Dict[str, set[int]] = {}
+        for index, text in candidates:
+            page = int(all_blocks[index].get("page") or 0)
+            pages_by_text.setdefault(text, set()).add(page)
+        return Counter({text: len(pages) for text, pages in pages_by_text.items()})
+
+    header_counts = _page_dedup_counts(header_candidates)
+    footer_counts = _page_dedup_counts(footer_candidates)
 
     edge_removals = page_number_blocks | {
         index
@@ -1906,8 +2038,12 @@ def gather_structured_text(
     table_cells = _find_ruled_table_cells(doc, all_blocks, dual_column_pages, edge_removals)
     if table_cells:
         page_number_blocks = _find_page_number_blocks(all_blocks, set(table_cells))
-        header_counts = Counter(text for index, text in header_candidates if index not in table_cells)
-        footer_counts = Counter(text for index, text in footer_candidates if index not in table_cells)
+        header_counts = _page_dedup_counts(
+            [(index, text) for index, text in header_candidates if index not in table_cells]
+        )
+        footer_counts = _page_dedup_counts(
+            [(index, text) for index, text in footer_candidates if index not in table_cells]
+        )
         column_blocks = [block for index, block in enumerate(all_blocks) if index not in table_cells]
         is_dual_column = detect_dual_column_from_blocks(column_blocks, doc_page_width)
         dual_column_pages = detect_dual_column_pages(column_blocks, doc_page_width) if is_dual_column else set()
@@ -1936,6 +2072,20 @@ def gather_structured_text(
     contents_entries = _contents_entry_indices(all_blocks)
     paragraphs: List[GatheredParagraph] = []
     table_positions: Dict[int, Tuple[float, float]] = {}
+    page_split_x: Dict[int, float] = {}
+    if dual_column_pages:
+        split_blocks = (
+            [block for index, block in enumerate(all_blocks) if index not in table_cells]
+            if table_cells else all_blocks
+        )
+        page_samples = _page_line_samples(split_blocks, doc_page_width)
+        for page_index, sample in page_samples.items():
+            peaks = _column_peaks(sample["x0"], sample["widths"], sample["page_width"])
+            if peaks is None:
+                continue
+            page_split_x[page_index + 1] = _page_gutter_split(
+                peaks, sample["x0"], sample["widths"], sample["page_width"],
+            )
 
     for index, block in enumerate(all_blocks):
         plain = sanitize_extracted_text(block["text"])
@@ -1961,6 +2111,7 @@ def gather_structured_text(
         column, is_full_width = classify_block_column(
             table_cell[0] if table_cell else bbox, page_width,
             is_dual_column=page in dual_column_pages,
+            split_x=page_split_x.get(page),
         )
 
         lines = block.get("lines", [])

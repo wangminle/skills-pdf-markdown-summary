@@ -516,7 +516,9 @@ def test_figure_fallback_skips_short_phase_a_and_writes_structured_event() -> No
             if evt["event"] == "refine_fallback_selected"
         ]
         assert len(selected_events) == 1
-        assert selected_events[0]["stage"] == "phase_a"
+        # ADJ-021：回退顺序与表格统一为 phase_d → phase_b → phase_a，
+        # 先取已收窄的近终稿窗口，再退到可能仍是全宽框的 phase_a。
+        assert selected_events[0]["stage"] == "phase_d"
 
         legend_path = out_dir / "debug" / "Figure_1_p1_stages_legend.txt"
         legend = legend_path.read_text(encoding="utf-8")

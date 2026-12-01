@@ -69,6 +69,7 @@ from .table_refine import (
     table_remainder_is_open,
     expand_clip_to_rendered_horizontal_rule,
     expand_table_clip_to_text_bounds,
+    top_edge_cuts_body_line,
     expand_clip_to_table_notes,
     expand_table_clip_to_border_rules,
     limit_table_clip_to_caption_column,
@@ -76,6 +77,7 @@ from .table_refine import (
     refine_clip_to_table_band,
     restore_table_clip_width,
     restore_table_tail_after_layout_trim,
+    tighten_table_right_after_cut_row,
     trim_table_clip_far_side_body,
     trim_table_far_side_section_heading,
 )
@@ -278,6 +280,28 @@ def extract_tables(
         # 从 dict_data 收集图像
         image_rects = collect_image_rects(dict_data, page_rect)
 
+        # 方向判定专用：collect_draw_items 丢弃零边框线（表格横线/竖线高度为 0），
+        # 但这些线正是「题注上方是表格」的最可靠证据。这里只给方向评分补一份
+        # 展宽 0.6pt 的副本，不参与裁剪几何，避免改变已验收的收边结果（ADJ-018）。
+        direction_vector_rects = list(vector_rects)
+        try:
+            for raw in page.get_drawings():
+                raw_rect = raw.get("rect")
+                if raw_rect is None:
+                    continue
+                rect = create_rect(*[float(value) for value in raw_rect])
+                # 只补 collect_draw_items 丢掉的零高/零宽规则线；有面积的填充块
+                # 已在 vector_rects 里，重复计入会把方向覆盖率算偏。
+                if rect.width > 0 and rect.height > 0:
+                    continue
+                if rect.width <= 0:
+                    rect.x1 = rect.x0 + 0.6
+                if rect.height <= 0:
+                    rect.y1 = rect.y0 + 0.6
+                direction_vector_rects.append(rect)
+        except Exception:
+            pass
+
         # 查找 Table captions
         page_blocks = dict_data.get("blocks", [])
         for blk_idx, blk in enumerate(page_blocks):
@@ -331,9 +355,6 @@ def extract_tables(
                 if ident in seen_counts and not allow_continued:
                     continue
 
-                seen_counts[ident] = seen_counts.get(ident, 0) + 1
-                is_continued = seen_counts[ident] > 1
-
                 # ============================================================
                 # 修复2: 多行 caption 合并 bbox 和文本
                 # ============================================================
@@ -343,12 +364,14 @@ def extract_tables(
                     following_blocks=page_blocks[blk_idx + 1:],
                     word_forms=caption_word_forms,
                 )
-                if caption_block is not None:
-                    caption_bbox = caption_block.rect
-                    full_caption_text = caption_block.text
-                else:
-                    caption_bbox = create_rect(*(ln.get("bbox", [0, 0, 0, 0])))
-                    full_caption_text = text_stripped
+                if caption_block is None:
+                    if debug_captions:
+                        logger.debug(f"Table {ident} p{pno+1}: skipping body-citation caption merge")
+                    continue
+                seen_counts[ident] = seen_counts.get(ident, 0) + 1
+                is_continued = seen_counts[ident] > 1
+                caption_bbox = caption_block.rect
+                full_caption_text = caption_block.text
 
                 # 构建文件名
                 caption_for_name = full_caption_text[:max_caption_chars]
@@ -383,7 +406,7 @@ def extract_tables(
 
                 local_evidence = score_local_direction(
                     caption_bbox, page_rect,
-                    image_rects, vector_rects,
+                    image_rects, direction_vector_rects,
                     clip_height=table_clip_height,
                     margin_x=table_margin_x,
                     caption_gap=table_caption_gap,
@@ -578,9 +601,8 @@ def extract_tables(
                         near_edge_only=refine_near_edge_only,
                         use_axis_union=True,
                         use_horizontal_union=True,
+                        text_lines=text_lines,
                     )
-
-                    clip_after_B = create_rect(clip.x0, clip.y0, clip.x1, clip.y1)
 
                     # ============================================================
                     # 修复4: X 方向列感知裁剪
@@ -600,7 +622,10 @@ def extract_tables(
                         # 上方已按证据确认栏位时，通用题注启发式不得再次把
                         # 左置题注的宽表或居中题注的跨栏表切半。
                         infer_columns=generic_column_inference_allowed,
+                        text_lines=text_lines,
                     )
+
+                    clip_after_B = create_rect(clip.x0, clip.y0, clip.x1, clip.y1)
 
                     # ================================================================
                     # 版式驱动裁剪（如果提供了 layout_model）
@@ -648,7 +673,10 @@ def extract_tables(
                             pix_for_analysis = page.get_pixmap(dpi=dpi, clip=clip)
 
                             mask_rects_px: Optional[List[Tuple[int, int, int, int]]] = None
-                            if autocrop_mask_text:
+                            # 上边缘切在正文行中间时不遮文字：遮掉后 autocrop
+                            # 失去这条行的墨迹作左右边界，会退到横线内缘把表格
+                            # 左右各切一截（Gemini 表 12，x0 57.7→69）。
+                            if autocrop_mask_text and not top_edge_cuts_body_line(clip, text_lines):
                                 mask_rects_px = build_text_masks_px(
                                     clip, text_lines,
                                     scale=scale,
@@ -791,6 +819,19 @@ def extract_tables(
                     final_clip = expand_table_clip_to_border_rules(
                         final_clip, page, text_lines
                     )
+                    # 远端 y 收边切断正文行时，该行在 x 方向撑出的余量随 y 裁除
+                    # 一并收回；否则右边界会停在正文行右端而不是表格外缘
+                    # （Gemini 表 12，ADJ-021 同族正文污染）。
+                    if direction == 'above':
+                        final_clip = tighten_table_right_after_cut_row(
+                            final_clip,
+                            clip_after_D,
+                            text_lines,
+                            list(image_rects) + list(direction_vector_rects),
+                            pad=autocrop_pad_px / scale,
+                            scale=scale,
+                            pad_px=autocrop_pad_px,
+                        )
 
                 def save_current_debug(
                     *,

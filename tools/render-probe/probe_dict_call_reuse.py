@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import fitz
 import functools
+import hashlib
 import json
 import platform
 import shutil
@@ -156,6 +157,18 @@ def summarize(run: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _bench_hashes() -> Dict[str, str]:
+    """8 份 benchmark PDF 的 SHA-256，用于只读核对（与主探测脚本同口径）。"""
+    digests: Dict[str, str] = {}
+    for path in sorted(BENCH_DIR.glob("*.pdf")):
+        hasher = hashlib.sha256()
+        with path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                hasher.update(chunk)
+        digests[path.name] = hasher.hexdigest()
+    return digests
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     global OUT_PATH, RUNS_DIR
     parser = argparse.ArgumentParser(description="按页解析类调用的重复程度探测")
@@ -185,6 +198,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         "mode": "tables" if args.tables else "default",
         "per_pdf": {},
     }
+    # 只读核对：运行前后 8 份 PDF 的哈希必须一致（与主探测脚本同口径）
+    before_hashes = _bench_hashes()
     for pdf in pdfs:
         run_dir = RUNS_DIR / pdf.stem
         run_dir.mkdir(parents=True, exist_ok=True)
@@ -220,6 +235,14 @@ def main(argv: Optional[List[str]] = None) -> int:
                 shutil.rmtree(target)
             elif target.exists():
                 target.unlink()
+    after_hashes = _bench_hashes()
+    if before_hashes != after_hashes:
+        changed = sorted(
+            name for name in set(before_hashes) | set(after_hashes)
+            if before_hashes.get(name) != after_hashes.get(name)
+        )
+        print(f"失败：benchmark PDF 哈希发生变化：{', '.join(changed)}", file=sys.stderr)
+        return 1
     OUT_PATH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
     print(f"已写出 {OUT_PATH.name}")
     return 0

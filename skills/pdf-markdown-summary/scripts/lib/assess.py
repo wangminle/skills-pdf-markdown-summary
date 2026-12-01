@@ -8,6 +8,7 @@ import hashlib
 import logging
 import os
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
@@ -243,6 +244,8 @@ def expected_captions_from_page_text(doc: Any) -> List[ExpectedCaption]:
                         ident = str(extract(match))
                     except Exception:
                         continue
+                    if not ident:
+                        continue
                     page_1based = pno + 1
                     key = (kind, ident, page_1based)
                     if key in seen:
@@ -276,16 +279,58 @@ def expected_captions_from_page_text(doc: Any) -> List[ExpectedCaption]:
     return expected
 
 
+def _normalize_caption_head(text: str) -> str:
+    """去掉断词连字符、空白差异后再比较题注开头。"""
+    head = unicodedata.normalize("NFKC", text or "")
+    head = head.replace("\u00ad", "")
+    head = re.sub(r"-\s+", "", head)
+    # 首行候选可能恰好断在连字符处（"Figure 1. Trans-"），去掉行尾悬空
+    # 连字符后再比较，否则完整多行题注永远不以它开头（CHK-106 回归）。
+    head = re.sub(r"[-\u2010\u2011]\s*$", "", head)
+    head = re.sub(r"\s+", " ", head).strip()
+    return head[:40]
+
+
+def _candidate_covers(fuller: ExpectedCaption, shorter: ExpectedCaption) -> bool:
+    """fuller 的候选框是否完整包含 shorter 且文本以它开头（多行题注 vs 首行）。"""
+    cf, cs = fuller.candidate, shorter.candidate
+    if cf is None or cs is None:
+        return False
+    rf = getattr(cf, "rect", None)
+    rs = getattr(cs, "rect", None)
+    if rf is None or rs is None:
+        return False
+    start = _normalize_caption_head(shorter.text)
+    fuller_head = _normalize_caption_head(fuller.text)
+    if not start or not fuller_head.startswith(start):
+        return False
+    return (
+        (float(rf.y1) - float(rf.y0)) >= (float(rs.y1) - float(rs.y0)) + 2
+        and float(rf.y0) <= float(rs.y0) + 2
+        and float(rf.y1) >= float(rs.y1) - 2
+    )
+
+
 def merge_expected_captions(
     *groups: Sequence[ExpectedCaption],
 ) -> List[ExpectedCaption]:
-    """合并多路题注期望；同 (kind, ident, page) 保留较高分。"""
+    """合并多路题注期望；同 (kind, ident, page) 保留较高分。
+
+    多行完整题注与「首行单行扫描」同键时，后者固定 50 分，可能压过识别器
+    给出的完整多行候选（评分 <50）。完整候选的框包含单行框且文本以它开头
+    时，无论分数都保留完整候选——否则补裁只拿到首行，续行被裁进图里。
+    """
     best: Dict[Tuple[str, str, int], ExpectedCaption] = {}
-    for group in groups:
-        for item in group or []:
+    for group in groups or ():
+        for item in group or ():
             key = (item.kind, str(item.ident), int(item.page))
             prev = best.get(key)
-            if prev is None or float(item.score) > float(prev.score):
+            if prev is None:
+                best[key] = item
+                continue
+            if _candidate_covers(prev, item):
+                continue
+            if _candidate_covers(item, prev) or float(item.score) > float(prev.score):
                 best[key] = item
     merged = list(best.values())
     merged.sort(key=lambda item: (item.kind, item.page, item.ident))

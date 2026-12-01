@@ -33,6 +33,7 @@ Commit 01B: PDF 后端适配层（薄适配 + 可选 pdfplumber）
 
 from __future__ import annotations
 
+import hashlib
 import os
 import sys
 import threading
@@ -86,6 +87,14 @@ def _env_int(name: str, default: int) -> int:
         return max(0, int(raw))
     except ValueError:
         return default
+
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    """读布尔环境变量：1/true/yes/on 为真，0/false/no/off/空为假。"""
+    raw = os.environ.get(name)
+    if raw is None or not str(raw).strip():
+        return default
+    return str(raw).strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _estimate_bytes(value: Any) -> int:
@@ -191,7 +200,7 @@ class _ParseCache:
 
 _parse_cache = _ParseCache(
     _env_int(_PARSE_CACHE_MB_ENV, _DEFAULT_PARSE_CACHE_BYTES // (1024 * 1024)) * 1024 * 1024,
-    mutation_check=bool(os.environ.get(_PARSE_CACHE_MUTATION_CHECK_ENV)),
+    mutation_check=_env_flag(_PARSE_CACHE_MUTATION_CHECK_ENV),
 )
 
 
@@ -205,13 +214,29 @@ def parse_cache_stats() -> Dict[str, int]:
     return _parse_cache.snapshot()
 
 
+def _content_digest(raw_page: Any) -> str:
+    """页面全部内容流原始字节的摘要（不解码，只读压缩后的字节）。"""
+    document = raw_page.parent
+    digest = hashlib.blake2b(digest_size=16)
+    for xref in raw_page.get_contents():
+        data = document.xref_stream_raw(xref)
+        if data:
+            digest.update(data)
+    return digest.hexdigest()
+
+
 def _page_state(raw_page: Any) -> tuple:
-    """页面内容状态：内容流对象号、旋转与页面框，任何一项变化都使缓存失效。"""
+    """页面内容状态：内容流对象号与字节摘要、旋转、页面框，任何一项变化都使缓存失效。
+
+    只看对象号不够：原地改写内容流（update_stream）时对象号不变、字节变了，
+    文本与矢量对象却已经不同。原始字节不解码，代价是一次内存拷贝加一次哈希。
+    """
     return (
         tuple(raw_page.get_contents()),
         raw_page.rotation,
         tuple(raw_page.cropbox),
         tuple(raw_page.mediabox),
+        _content_digest(raw_page),
     )
 
 
@@ -545,7 +570,13 @@ def open_pdf(pdf_path: Union[str, Path]) -> PDFDocument:
 
     try:
         stat = os.stat(path_str)
-        cache_id = (os.path.realpath(path_str), stat.st_size, stat.st_mtime_ns)
+        # 文件身份除路径、大小与修改时间外，还取设备号、inode 与变更时间：等大小、
+        # 等修改时间的替换文件（inode 不同）与原地改写（ctime 无法用 touch 伪造）
+        # 都不能沿用旧解析结果。
+        cache_id = (
+            os.path.realpath(path_str), stat.st_size, stat.st_mtime_ns,
+            stat.st_dev, stat.st_ino, stat.st_ctime_ns,
+        )
     except OSError:
         cache_id = None
     return PDFDocument(raw=raw_doc, path=path_str, cache_id=cache_id)

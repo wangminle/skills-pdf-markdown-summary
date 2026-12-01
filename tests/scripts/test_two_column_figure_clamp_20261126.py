@@ -10,7 +10,8 @@
 - 题注同时伸进左右两栏（通栏图表）时不按栏收窄；
 - 栏沟两缘取本页实际正文行：左栏宽图里偏右的标签被标成右栏也不会把栏沟估偏；
 - 单栏图的裁剪框不越过栏沟伸进邻栏文字；
-- 栏沟取值不被外凸的图内标签或越界行带偏，离谱的取值不采用；左右栏以实测栏沟中点为界。
+- 栏沟取值不被外凸的图内标签或越界行带偏，离谱的取值不采用；左右栏以实测栏沟中点为界；
+- 题注短或靠左时按图自己的原生对象判断内容范围：通栏图在单栏、双栏、混合文档里都整幅保留。
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import fitz
+import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = PROJECT_ROOT / "skills" / "pdf-markdown-summary" / "scripts"
@@ -50,24 +52,49 @@ def _two_column_rows(page: "fitz.Page", top: float, count: int) -> None:
         page.insert_text((RIGHT_X0, top + index * 14), RIGHT_LINE, fontsize=10, fontname="Times-Roman")
 
 
-def _make_paper_with_full_width_figure(path: Path) -> Path:
-    """页面顶部的通栏浮动图，下方是双栏正文（LaTeX 双栏版式里 figure* 的常规位置）。
+FULL_WIDTH_OBJECT = fitz.Rect(72, 80, 540, 240)
+LONG_CAPTION = "Figure 1: Full width overview of the method, starting on the left and reaching past the page center."
+SHORT_CAPTION = "Figure 1: Method overview."
+# 够长的整行：行宽超过页宽的 55%，才算通栏正文
+SINGLE_LINE = ("Ordinary single-column running prose that fills most of the line width of the page, "
+               "written out long enough to count as a wide body line.")
 
-    左右栏行宽约 248pt / 236pt：栏沟约在 302～321，偏在页面中线左侧。题注左起 x=74、
-    右端伸过页面中线，中心比中线偏右约 5pt。
+
+def _draw_full_width_figure(page: "fitz.Page", top: float = 80) -> None:
+    """通栏图：外框 x 72～540、高 160，外加十根竖柱。"""
+    page.draw_rect(fitz.Rect(72, top, 540, top + 160), color=(0, 0, 0), width=1.2)
+    for bar in range(10):
+        x = 90 + bar * 48
+        page.draw_line((x, top + 152), (x, top + 152 - 30 - (bar * 37) % 100), color=(0, 0, 0.6), width=6)
+
+
+def _single_column_rows(page: "fitz.Page", top: float, count: int) -> None:
+    for index in range(count):
+        page.insert_text((72, top + index * 14), SINGLE_LINE, fontsize=10, fontname="Times-Roman")
+
+
+def _make_paper_with_full_width_figure(path: Path, caption: str = LONG_CAPTION, *, body: str = "two-column") -> Path:
+    """通栏浮动图（LaTeX 双栏版式里 figure* 的常规位置在页面顶部）。
+
+    左右栏行宽约 248pt / 236pt：栏沟约在 302～321，偏在页面中线左侧。题注左起 x=74。
+    body="single" 是单栏正文；"mixed" 的第 1 页是单栏引言加通栏图，第 2 页才是双栏正文
+    （文档级会判成双栏，但图所在的那一页是单栏页）。
     """
     with fitz.open() as doc:
         page = doc.new_page(width=612, height=792)
-        page.draw_rect(fitz.Rect(72, 80, 540, 240), color=(0, 0, 0), width=1.2)
-        for bar in range(10):
-            x = 90 + bar * 48
-            page.draw_line((x, 232), (x, 232 - 30 - (bar * 37) % 100), color=(0, 0, 0.6), width=6)
-        page.insert_text(
-            (74, 262),
-            "Figure 1: Full width overview of the method, starting on the left and reaching past the page center.",
-            fontsize=10, fontname="Times-Roman",
-        )
-        _two_column_rows(page, 300, 12)
+        if body == "mixed":
+            _single_column_rows(page, 72, 5)
+            _draw_full_width_figure(page, top=170)
+            page.insert_text((74, 352), caption, fontsize=10, fontname="Times-Roman")
+            second = doc.new_page(width=612, height=792)
+            _two_column_rows(second, 80, 31)
+        else:
+            _draw_full_width_figure(page)
+            page.insert_text((74, 262), caption, fontsize=10, fontname="Times-Roman")
+            if body == "single":
+                _single_column_rows(page, 300, 12)
+            else:
+                _two_column_rows(page, 300, 12)
         doc.save(path)
     return path
 
@@ -177,14 +204,15 @@ def test_single_column_figure_stops_before_neighbor_column_text() -> None:
     assert 304 <= right.x0 <= 321 and right.x1 >= 557, right
 
 
-def _extract_only_figure(path: Path, out_md: Path) -> dict:
-    """跑正式转换，确认文档确实被判成双栏，再返回唯一的那张图。"""
+def _extract_only_figure(path: Path, out_md: Path, expected_columns: int = 2) -> dict:
+    """跑正式转换，确认文档的栏数符合夹具设计，再返回唯一的那张图。"""
     from core.pdf_to_markdown import main
 
     assert main(["--pdf", str(path), "--out", str(out_md)]) == 0
     gathered = json.loads((out_md.parent / "text" / "gathered_text.json").read_text(encoding="utf-8"))
     layout = json.loads((out_md.parent / "images" / "layout_model.json").read_text(encoding="utf-8"))
-    assert gathered["num_columns"] == 2 and layout["num_columns"] == 2
+    assert gathered["num_columns"] == expected_columns, gathered["num_columns"]
+    assert layout["num_columns"] == expected_columns, layout["num_columns"]
     index = json.loads((out_md.parent / "images" / "index.json").read_text(encoding="utf-8"))
     figures = [item for item in index["items"] if item["type"] == "figure"]
     assert len(figures) == 1
@@ -201,3 +229,67 @@ def test_full_width_figure_with_spanning_caption_is_kept_whole(tmp_path: Path) -
     x0, y0, x1, y1 = figure["final_bbox"]
     assert x0 <= 80 and x1 >= 535, figure["final_bbox"]
     assert 70 <= y0 and y1 <= 300, figure["final_bbox"]   # 不把题注下方的双栏正文圈进来
+
+
+# ---------------------------------------------------------------------------
+# 题注位置不代表内容范围（2026-12-01，CHK-101 重开 BUG-236）
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("caption", [LONG_CAPTION, SHORT_CAPTION], ids=["long-caption", "short-caption"])
+def test_full_width_figure_is_kept_whole_whatever_the_caption(tmp_path: Path, caption: str) -> None:
+    # 修复前：短题注整个落在左栏范围内，图被夹到右缘 319.3，覆盖率 52.84%
+    pdf = _make_paper_with_full_width_figure(tmp_path / "full-width.pdf", caption)
+
+    figure = _extract_only_figure(pdf, tmp_path / "out" / "paper.md")
+
+    assert figure["status"] == "accepted", figure["warnings"]
+    x0, y0, x1, y1 = figure["final_bbox"]
+    assert x0 <= 80 and x1 >= 535 and 70 <= y0 and y1 <= 300, figure["final_bbox"]
+
+
+def test_full_width_figure_with_short_left_caption_in_single_column_paper(tmp_path: Path) -> None:
+    """单栏文档同样中招：策略 2 按题注位置把图夹到页面中线，覆盖率 49%。"""
+    pdf = _make_paper_with_full_width_figure(tmp_path / "single.pdf", SHORT_CAPTION, body="single")
+
+    figure = _extract_only_figure(pdf, tmp_path / "out" / "paper.md", expected_columns=1)
+
+    assert figure["status"] == "accepted", figure["warnings"]
+    assert figure["final_bbox"][0] <= 80 and figure["final_bbox"][2] >= 535, figure["final_bbox"]
+
+
+def test_figure_on_single_column_page_is_not_clamped_by_other_pages(tmp_path: Path) -> None:
+    """混合文档：前一页是单栏正文加通栏图，后一页才是双栏。文档级判成双栏后，
+    这一页的图曾被按其他页的栏沟夹到 50.76%。"""
+    pdf = _make_paper_with_full_width_figure(tmp_path / "mixed.pdf", SHORT_CAPTION, body="mixed")
+
+    figure = _extract_only_figure(pdf, tmp_path / "out" / "paper.md")
+
+    assert figure["status"] == "accepted", figure["warnings"]
+    assert figure["final_bbox"][0] <= 80 and figure["final_bbox"][2] >= 535, figure["final_bbox"]
+    assert figure["final_bbox"][1] <= 175 and figure["final_bbox"][3] >= 335, figure["final_bbox"]   # 不圈进上方的引言
+
+
+def test_narrow_left_column_figure_with_short_caption_is_still_clamped(tmp_path: Path) -> None:
+    """内容没有越过栏沟的左栏图不受影响：右缘仍停在右栏文字之前。"""
+    units = _page_units()
+
+    refined = clip_module.refine_clip_x_range(
+        fitz.Rect(20, 330, 580, 450), fitz.Rect(54, 462, 150, 474), "below",
+        [fitz.Rect(54, 330, 292, 450)], [], PAGE, layout_model=_layout_model(text_units=units),
+        page_num=0, x_margin=26.0,
+    )
+
+    assert refined.x0 <= 54 and 292 <= refined.x1 <= 319, refined
+
+
+def test_full_page_rule_is_not_taken_as_figure_content() -> None:
+    """横贯页面的分隔线不是图的内容，不能让它把左栏图的「内容范围」撑到另一栏。"""
+    units = _page_units()
+
+    refined = clip_module.refine_clip_x_range(
+        fitz.Rect(20, 300, 580, 450), fitz.Rect(54, 462, 150, 474), "below",
+        [fitz.Rect(54, 330, 292, 450), fitz.Rect(40, 301, 572, 301.6)], [], PAGE,
+        layout_model=_layout_model(text_units=units), page_num=0, x_margin=26.0,
+    )
+
+    assert refined.x0 <= 54 and refined.x1 <= 319, refined

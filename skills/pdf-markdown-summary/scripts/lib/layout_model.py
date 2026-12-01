@@ -76,7 +76,15 @@ def classify_text_types(
         print(f"Typical font name: {typical_font_name}")
         print(f"Page width: {page_width:.1f}pt")
 
-    caption_pattern = re.compile(r'^\s*(Figure|Table|Fig\.|图|表)\s+\S', re.I)
+    # 与 idents.py / caption_detection.py 同一口径：支持 Extended Data /
+    # Supplementary 前缀、Tab. 缩写与中文「图1」无空格写法；此前只认
+    # 「Figure 1」这种带空格的写法，其余题注被判成正文。
+    caption_pattern = re.compile(
+        r'^\s*(?:(?:Extended\s+Data|Supplementary)\s+)?'
+        r'(?P<label>Figure|Table|Fig\.?|Tab\.?|图表|附图|图|表)'
+        r'(?:\s*[A-Z]?\d|\s*[0-9０-９])',
+        re.I,
+    )
 
     for pno, units in all_units.items():
         if debug and pno == 0:
@@ -90,8 +98,8 @@ def classify_text_types(
             if caption_match:
                 # 只看行首的 label token；用子串判断会让含 "config"、
                 # "significant" 的 Table 题注被错分成 figure
-                label = caption_match.group(1).lower()
-                if label.startswith('fig') or label == '图':
+                label = caption_match.group('label').lower()
+                if label.startswith('fig') or label in ('图', '附图', '图表'):
                     unit.text_type = 'caption_figure'
                 else:
                     unit.text_type = 'caption_table'
@@ -203,16 +211,19 @@ def detect_columns(
         print("\n[DEBUG] Column Detection")
         print("=" * 70)
 
-    # 采样前5页的段落文本；字号参照取同页通栏正文，避免后面单栏页的
+    # 先按原口径采样最前面 5 页的段落文本；字号参照取同页通栏正文，避免后面单栏页的
     # 大字号把前面双栏正文的小字号窄行全部滤掉（CHK-094）。
     x0_values = []
     width_values = []
-    for pno in list(all_units.keys())[:5]:
+    narrow_samples = 0
+
+    def _collect_page(pno: int, narrow_only: bool) -> None:
+        nonlocal narrow_samples
         units = all_units.get(pno, [])
         page_wide_sizes = [
             float(unit.font_size)
             for unit in units
-            if unit.text_type == 'paragraph' and unit.bbox.width >= page_width * 0.55
+            if unit.text_type == 'paragraph' and unit.bbox.width >= page_width * 0.62
         ]
         body_size = (
             float(median(page_wide_sizes)) if len(page_wide_sizes) >= 2 else 0.0
@@ -220,13 +231,48 @@ def detect_columns(
         for unit in units:
             if unit.text_type != 'paragraph':
                 continue
+            narrow = unit.bbox.width < page_width * 0.62
+            if narrow_only and not narrow:
+                continue
             if (
-                body_size > 0 and unit.bbox.width < page_width * 0.55
+                body_size > 0 and narrow
                 and float(unit.font_size) < body_size * 0.85
             ):
                 continue
+            if narrow:
+                narrow_samples += 1
             x0_values.append(unit.bbox.x0)
             width_values.append(unit.bbox.width)
+
+    first_pages = list(all_units.keys())[:5]
+    for pno in first_pages:
+        _collect_page(pno, narrow_only=False)
+
+    # 提供栏位证据的页：窄段落至少 6 行。只看最前面 5 页会漏掉正文到后面才分栏的
+    # 文档（CHK-101 / BUG-239）；前 5 页里的缩进引用、目录也可能凑够 6 行窄行，
+    # 让采样停在并不是双栏的前几页。
+    evidence_pages = [
+        pno for pno, units in all_units.items()
+        if sum(
+            1 for unit in units
+            if unit.text_type == 'paragraph' and unit.bbox.width < page_width * 0.62
+        ) >= 6
+    ]
+
+    # CHK-106 / WP-2.1：文本层已经确认整篇双栏时，按全文档的证据页采样，不再局限
+    # 前 5 页；只取窄行，避免通栏行把栏距估算带偏。文本层未确认时维持原口径。
+    if dual_confirmed is True and evidence_pages:
+        x0_values.clear()
+        width_values.clear()
+        narrow_samples = 0
+        for pno in evidence_pages:
+            _collect_page(pno, narrow_only=True)
+    elif narrow_samples < 6 and len(all_units) > len(first_pages) and evidence_pages:
+        x0_values.clear()
+        width_values.clear()
+        narrow_samples = 0
+        for pno in evidence_pages[:10]:
+            _collect_page(pno, narrow_only=True)
 
     if not x0_values or len(x0_values) < 10:
         if debug:
@@ -264,15 +310,32 @@ def detect_columns(
         peak1_x = sum(bin_values[top_peaks[0]]) / len(bin_values[top_peaks[0]])
         peak2_x = sum(bin_values[top_peaks[1]]) / len(bin_values[top_peaks[1]])
 
-        # 栏间距估计：两峰间距 ≈ 栏宽 + 栏间距，用段落行宽中位数估计栏宽后相减。
-        # 旧公式误减 (page_width - peak2_x)（= 栏宽 + 右页边距），对称布局下
-        # 恒等于 栏间距 - 页边距，标准边距 54pt > 栏间距 ~30pt 时必为负，
-        # 导致双栏检测恒失效。
-        med_line_width = float(median(width_values))
-        candidate_gap = peak2_x - peak1_x - med_line_width
+        # 栏间距估计：两峰间距 = 左栏宽 + 栏间距，与文本层 _column_peaks 同源。
+        # 左右峰簇各有 ≥3 条且两栏中位行宽均 ≥ 0.15 * page_width 时用左栏中位行宽，
+        # 兼容左窄右宽不等宽双栏（ADJ-017/BUG-269）且防单栏短标签列误触发。
+        cluster_tol = max(12.0, page_width * 0.04)
+        left_widths = [
+            w for x, w in zip(x0_values, width_values)
+            if abs(x - peak1_x) <= cluster_tol and x + w <= peak2_x + cluster_tol
+        ]
+        right_widths = [
+            w for x, w in zip(x0_values, width_values)
+            if abs(x - peak2_x) <= cluster_tol
+        ]
+        if (
+            peak1_x <= 0.25 * page_width
+            and len(left_widths) >= 3
+            and len(right_widths) >= 3
+            and float(median(left_widths)) >= 0.24 * page_width
+            and float(median(right_widths)) >= 0.24 * page_width
+        ):
+            ref_left_width = float(median(left_widths))
+        else:
+            ref_left_width = float(median(width_values))
+        candidate_gap = peak2_x - peak1_x - ref_left_width
         peak_sep = peak2_x - peak1_x
         valid_gap = 0 < candidate_gap <= 0.30 * page_width
-        valid_sep = 0.18 * page_width <= peak_sep <= 0.60 * page_width
+        valid_sep = 0.18 * page_width <= peak_sep <= 0.70 * page_width
 
         if not (valid_gap and valid_sep):
             num_columns = 1
@@ -369,7 +432,16 @@ def build_text_blocks(
             all_blocks[pno] = []
             continue
 
-        sorted_units = sorted(units, key=lambda u: u.bbox.y0)
+        # 双栏页左右栏的行 y0 交错：只按 y0 排序会让同栏相邻行被异栏行隔开，
+        # same_column 每次都为 False，每组只剩 1 行，len>=2 的正文组全部丢弃。
+        # 先按栏（单栏为 -1）再按 y0，保证同栏行连续。
+        def _column_key(unit: Any) -> int:
+            column = getattr(unit, "column", -1)
+            return -1 if column is None or int(column) < 0 else int(column)
+
+        sorted_units = sorted(
+            units, key=lambda u: (_column_key(u), u.bbox.y0, u.bbox.x0)
+        )
 
         blocks: List[TextBlock] = []
         current_block_units = [sorted_units[0]]

@@ -130,10 +130,15 @@ def _current_code_fingerprint() -> str:
     return _CURRENT_FINGERPRINT
 
 
-def _write_code_fingerprint(stem_dir: Path) -> None:
-    """提取完成后在该 PDF 的产物目录记录源码指纹与完整渲染环境。"""
+def _write_code_fingerprint(stem_dir: Path, pdf_path: Optional[Path] = None) -> None:
+    """提取完成后在该 PDF 的产物目录记录源码指纹与完整渲染环境。
+
+    BUG-246：同时记录输入 PDF 的 SHA-256。只比源码指纹时，同名 PDF 被替换成
+    另一份内容后仍会复用旧索引，回归比对的是缓存而不是当前输入。
+    """
     payload = {
         "skills_scripts_sha256": _current_code_fingerprint(),
+        "pdf_sha256": _file_sha256(pdf_path) if pdf_path and pdf_path.exists() else None,
         "render_environment": render_environment(),
         "generated_at": datetime.now().isoformat(),
     }
@@ -142,8 +147,12 @@ def _write_code_fingerprint(stem_dir: Path) -> None:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
 
-def _read_code_fingerprint(stem_dir: Path) -> Optional[str]:
-    """仅返回同渲染环境的源码指纹；旧格式或损坏的缓存不可复用。"""
+def _read_code_fingerprint(stem_dir: Path, pdf_sha256: Optional[str] = None) -> Optional[str]:
+    """仅返回同渲染环境、同输入 PDF 的源码指纹；旧格式或损坏的缓存不可复用。
+
+    BUG-246：``pdf_sha256`` 给出时还要求记录值一致；旧格式（无该字段）视为
+    不可复用，强制重新提取一次。
+    """
     fp_path = stem_dir / FINGERPRINT_FILENAME
     if not fp_path.exists():
         return None
@@ -151,6 +160,8 @@ def _read_code_fingerprint(stem_dir: Path) -> Optional[str]:
         with open(fp_path, "r", encoding="utf-8") as f:
             payload = json.load(f)
         if isinstance(payload, dict) and payload.get("render_environment") == render_environment():
+            if pdf_sha256 is not None and payload.get("pdf_sha256") != pdf_sha256:
+                return None
             fingerprint = payload.get("skills_scripts_sha256")
             if isinstance(fingerprint, str):
                 return fingerprint
@@ -187,12 +198,13 @@ def _get_batch_dir() -> Path:
     return _BATCH_DIR
 
 
-def _find_existing_index(stem: str) -> Optional[Tuple[Path, Path]]:
+def _find_existing_index(stem: str, pdf_path: Optional[Path] = None) -> Optional[Tuple[Path, Path]]:
     """在 tests/results/ 各批次中查找可复用的 <stem>/images/index.json。
 
     复用条件（防止「改了 skills/ 却比对旧产物」的假绿）：
     - 环境变量 PDF_GOLDEN_REEXTRACT=1 时不复用任何批次（强制重新提取）；
-    - 产物目录的 _code_fingerprint.json 必须同时匹配当前源码与完整渲染环境；
+    - 产物目录的 _code_fingerprint.json 必须同时匹配当前源码、完整渲染环境
+      与输入 PDF 的 SHA-256（BUG-246：同名 PDF 被替换后不能复用旧产物）；
       信息缺失或不符的产物直接跳过。
 
     按批次从新到旧检查，找到则返回 (images_dir, index_path)，否则返回 None。
@@ -201,6 +213,7 @@ def _find_existing_index(stem: str) -> Optional[Tuple[Path, Path]]:
         return None
     if not RESULTS_DIR.exists():
         return None
+    pdf_sha256 = _file_sha256(pdf_path) if pdf_path and pdf_path.exists() else None
     candidates: List[Tuple[str, Path]] = []
     for entry in RESULTS_DIR.iterdir():
         if not re.fullmatch(r"\d{8}-\d{3}", entry.name):
@@ -211,7 +224,7 @@ def _find_existing_index(stem: str) -> Optional[Tuple[Path, Path]]:
     # 从新到旧逐一校验指纹（指纹按 PDF 目录记录，见 _write_code_fingerprint）
     for _, index_path in sorted(candidates, reverse=True):
         stem_dir = index_path.parent.parent  # <batch>/<stem>/images/index.json -> <batch>/<stem>
-        fingerprint = _read_code_fingerprint(stem_dir)
+        fingerprint = _read_code_fingerprint(stem_dir, pdf_sha256)
         if fingerprint is None or fingerprint != _current_code_fingerprint():
             continue
         return index_path.parent, index_path
@@ -925,7 +938,7 @@ def _resolve_golden_paths(spec: GoldenSpec) -> Tuple[Path, Path, Path, Path]:
     """
     stem = Path(spec.pdf_file).stem
     pdf_path = TESTS_DIR / spec.pdf_file
-    existing = _find_existing_index(stem)
+    existing = _find_existing_index(stem, pdf_path)
     if existing is not None:
         images_dir, index_path = existing
     else:
@@ -991,7 +1004,7 @@ def ensure_extracted_index(spec: GoldenSpec, verbose: bool = False) -> Tuple[boo
     if not index_path.exists():
         return False, f"提取完成但 index.json 未生成: {index_path}"
     # 提取完成后记录代码指纹（测试侧落盘，不改 skills/）
-    _write_code_fingerprint(index_path.parent.parent)
+    _write_code_fingerprint(index_path.parent.parent, pdf_path)
     return True, ""
 
 

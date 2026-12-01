@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, List, Optional, Tuple
 
@@ -714,6 +715,95 @@ def restore_table_clip_width(
         return clip
     return fitz.Rect(original.x0, clip.y0, original.x1, clip.y1)
 
+
+def top_edge_cuts_body_line(
+    clip: Any,
+    text_lines: List[Tuple[Any, float, str]],
+    *,
+    min_width_ratio: float = 0.5,
+) -> bool:
+    """裁剪框上边缘是否正好切在一条较宽的正文行中间。
+
+    这种上边缘本身就是「正文行被切了一半」的状态：遮掉文字后 autocrop
+    再也没有这条行的墨迹作左右边界，只能退到表格横线内缘（Gemini 表 12
+    左边界 57.7→69）。此时不遮文字，让 autocrop 按实际墨迹取边，再由
+    后续 y 方向收边把行裁掉。
+    """
+    if fitz is None or clip.width <= 1:
+        return False
+    for rect, _size, text in text_lines or []:
+        if rect.height <= 0 or not str(text).strip():
+            continue
+        if float(rect.y0) >= float(clip.y0) - 0.5:
+            continue
+        if float(rect.y1) <= float(clip.y0) + 0.5:
+            continue
+        inter = rect & clip
+        if inter.width <= 0:
+            continue
+        if float(inter.width) / float(clip.width) >= min_width_ratio:
+            return True
+    return False
+
+
+def tighten_table_right_after_cut_row(
+    clip: Any,
+    pre_trim_clip: Any,
+    text_lines: List[Tuple[Any, float, str]],
+    object_rects: List[Any],
+    *,
+    pad: float = 4.8,
+    scale: Optional[float] = None,
+    pad_px: Optional[int] = None,
+) -> Any:
+    """远端 y 收边切断正文行后，把被该行带宽的右边界收回表格内容。
+
+    方向为 above 时，表格上方的正文行可能跨在中间裁剪框的上边缘：pixmap
+    自动裁切会把它露出的几行墨迹算进内容宽度，右边界因此比表格本身宽出
+    十几到几十点；随后 y 方向把该行裁掉，x 方向的余量却留了下来（Gemini
+    表 12：y0 511.8 处的正文行把 x1 从 526.4 撑到 537.8）。这里只在
+    「上边缘确实切断了一行、且该行伸进右侧多余区域」时，按最终 y 范围内
+    完整内容的右缘加 pad 收回；正常表格的右边界已是内容 + pad，不受影响。
+
+    给了 ``scale``（每 pt 像素数）与 ``pad_px`` 时，右缘对齐渲染像素栅格：
+    内容最后一列像素 + pad 像素再加半像素。否则内容右缘落在一列像素中间
+    时，pixmap 的整点取整会把这一列切掉——同一内容得到少一像素的截图
+    （Gemini 表 12 因此与旧基准差 1px / 13B）。
+    """
+    if fitz is None or clip.width <= 1 or clip.height <= 1 or pre_trim_clip is None:
+        return clip
+    cut_rows = [
+        rect for rect, _size, _text in (text_lines or [])
+        if rect.height > 0
+        and float(rect.y0) < float(pre_trim_clip.y0) - 0.5
+        and float(rect.y1) > float(pre_trim_clip.y0) + 0.5
+    ]
+    if not cut_rows:
+        return clip
+    content_x1 = None
+    for rect in list(object_rects or []) + [line for line, _s, _t in (text_lines or [])]:
+        if rect.width <= 0:
+            continue
+        # 只算完整落在最终 y 范围内的内容；跨在最终上边缘的行正是污染源。
+        if float(rect.y0) < float(clip.y0) - 0.5:
+            continue
+        if float(rect.y1) <= float(clip.y0) + 0.5 or float(rect.y0) >= float(clip.y1) - 0.5:
+            continue
+        content_x1 = rect.x1 if content_x1 is None else max(content_x1, float(rect.x1))
+    if content_x1 is None:
+        return clip
+    if scale and scale > 0 and pad_px is not None:
+        limit = (math.ceil(content_x1 * scale) + int(pad_px) + 0.5) / scale
+    else:
+        limit = content_x1 + pad
+    limit = min(float(clip.x1), limit)
+    if limit >= float(clip.x1) - 1.0:
+        return clip
+    if max(float(rect.x1) for rect in cut_rows) <= limit + 1.0:
+        return clip
+    return fitz.Rect(clip.x0, clip.y0, limit, clip.y1)
+
+
 def restore_table_tail_after_layout_trim(
     original_clip: Any,
     adjusted_clip: Any,
@@ -1107,7 +1197,7 @@ def expand_table_clip_to_text_bounds(
             ordered = sorted(rows, key=lambda item: item[0].y0)
             body_seen = False
             for row, part_count, text in ordered:
-                if row.y0 < current.y0 - 0.5:
+                if row.y1 <= current.y0 + 0.5:
                     continue
                 if _looks_like_body_row(row, part_count, text):
                     body_seen = True
@@ -1123,7 +1213,7 @@ def expand_table_clip_to_text_bounds(
             ordered = sorted(rows, key=lambda item: item[0].y0, reverse=True)
             body_seen = False
             for row, part_count, text in ordered:
-                if row.y1 > current.y1 + 0.5:
+                if row.y0 >= current.y1 - 0.5:
                     continue
                 if _looks_like_body_row(row, part_count, text):
                     body_seen = True
@@ -1420,11 +1510,12 @@ def _table_note_rects(clip: Any, text_lines: List) -> List[Any]:
     notes = []
     note_size = None
     start_y = None
+    first_line_text = ""
     last_marker_key = None
     block_kind = None
     marker_count = 0
     aborted = False
-    for rect, size, text in ordered:
+    for idx, (rect, size, text) in enumerate(ordered):
         text = (text or "").strip()
         if not text or rect.x0 < clip.x0 - 8 or rect.x1 > clip.x1 + 8:
             continue
@@ -1445,6 +1536,7 @@ def _table_note_rects(clip: Any, text_lines: List) -> List[Any]:
                 continue
             notes.append(rect)
             note_size, start_y = size, rect.y0
+            first_line_text = text
             last_marker_key = first_key
             block_kind = _note_marker_kind(text)
             marker_count = 1 if first_key is not None else 0
@@ -1487,11 +1579,54 @@ def _table_note_rects(clip: Any, text_lines: List) -> List[Any]:
             if (rect.y0 - notes[-1].y1 > 4 or abs(size - note_size) > 1.5
                     or rect.y1 - start_y > 64 or text.startswith(("•", "Table ", "Figure "))):
                 break
-            # BUG-127：单标记块只允许 1 条续行（脚注折行），更多续行说明
-            # 是编号小节带正文（BUG-126），但合法的单条 ¹ 脚注必须保留。
-            if marker_key is None and marker_count == 1 and len(notes) >= 2:
-                aborted = True
-                break
+            # BUG-127 / ADJ-014 / BUG-268：区分多条数字脚注、单条折行脚注与编号章节标题+正文。
+            # 1) 若后续 64pt 高度与合法行距内存在连续递增标记（如 "2 ..."），则确认为多条脚注块，
+            #    不因第 1 条折行 >= 5 行而提前中止把整块判空；
+            # 2) 单标记块首行呈章节标题形态（Title Case 如 "1 Introduction." 或常见章节短语如
+            #    "1 Experimental setup"）时，第 1 条明显正文句续行或满 2 行即中止；
+            # 3) 真正的单条折行脚注句允许最多 4 行。
+            if marker_key is None and marker_count == 1:
+                has_next_marker = False
+                if last_marker_key is not None:
+                    prev_y1 = rect.y1
+                    for look_rect, look_size, look_text in ordered[idx + 1:]:
+                        look_text = (look_text or "").strip()
+                        if not look_text or look_rect.x0 < clip.x0 - 8 or look_rect.x1 > clip.x1 + 8:
+                            continue
+                        if (look_rect.y0 - prev_y1 > 4 or abs(look_size - note_size) > 1.5
+                                or look_rect.y1 - start_y > 64):
+                            break
+                        look_key = _note_marker_key(look_text)
+                        if (
+                            look_key is not None
+                            and look_key == last_marker_key + 1
+                            and (block_kind is None or _note_marker_kind(look_text) == block_kind)
+                        ):
+                            has_next_marker = True
+                            break
+                        prev_y1 = look_rect.y1
+                if not has_next_marker:
+                    stripped_first = first_line_text.strip()
+                    heading_like = bool(
+                        re.match(
+                            r"^(?:\d+(?:\.\d+)*|[IVXLCDM]+)\.?\s+"
+                            r"(?:[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,4}"
+                            r"|[A-Z][a-z]+(?:\s+(?:and|of|for|in|on|to|the|setup|details|results|"
+                            r"analysis|method|methods|overview|background|discussion|conclusion|"
+                            r"conclusions|evaluation|experiments|implementation|appendix|"
+                            r"introduction|related|work|limitations|future)){1,4})\.?$",
+                            stripped_first,
+                        )
+                    )
+                    if heading_like and (
+                        len(notes) >= 2
+                        or (stripped_first.endswith(".") and len(text) >= 25)
+                    ):
+                        aborted = True
+                        break
+                    if len(notes) >= 4:
+                        aborted = True
+                        break
             notes.append(rect)
             if marker_key is not None:
                 last_marker_key = marker_key

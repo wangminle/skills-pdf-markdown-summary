@@ -774,12 +774,22 @@ def test_long_numbered_heading_requires_body_sized_font() -> None:
     ) is True
 
 
-def test_single_column_paper_with_single_dual_column_appendix_stays_single_column(tmp_path: Path) -> None:
-    """BUG-193 边界：长单栏正文（10 页）+ 末页双栏附录/致谢不应把整篇单栏文档判成双栏。"""
-    from lib.text_extract import detect_dual_column_from_blocks, iter_native_text_blocks
+def test_single_column_paper_with_dual_column_appendix_keeps_single_pages_in_order(tmp_path: Path) -> None:
+    """BUG-193 边界（CHK-101 / BUG-239 修订）：长单栏正文（10 页）+ 末页双栏附录。
+
+    这条边界原先断言「整篇判单栏」：当时文档一判双栏，单栏页就会被按栏重排。BUG-202 之后
+    单栏页在双栏文档里保持原顺序，继续判单栏只会让末页的左右两栏交错。现在断言的是真正
+    要保住的性质：前面的单栏页逐页保持顺序、不标栏位；末页先左栏后右栏。
+    """
+    from lib.text_extract import (
+        detect_dual_column_from_blocks,
+        detect_dual_column_pages,
+        gather_structured_text,
+        iter_native_text_blocks,
+    )
 
     pdf = tmp_path / "single-with-dual-appendix.pdf"
-    with fitz.open() as doc:
+    with fitz.open() as doc, fitz.open() as left, fitz.open() as right:
         for _ in range(10):
             page = doc.new_page(width=612, height=792)
             for row in range(12):
@@ -788,15 +798,38 @@ def test_single_column_paper_with_single_dual_column_appendix_stays_single_colum
                     "This is a full width single column body paragraph sentence spanning across the page cleanly.",
                     fontsize=10.5,
                 )
+        # 两栏各画在独立文档上再叠加，原生块才按栏分开
         appendix = doc.new_page(width=612, height=792)
+        left_page = left.new_page(width=612, height=792)
+        right_page = right.new_page(width=612, height=792)
         for row in range(10):
-            appendix.insert_text((55, 80 + row * 22), "Left column reference entry text here.", fontsize=10.0)
-            appendix.insert_text((320, 80 + row * 22), "Right column reference entry text here.", fontsize=10.0)
+            left_page.insert_text((55, 80 + row * 22), "Left column reference entry text here.", fontsize=10.0)
+            right_page.insert_text((320, 80 + row * 22), "Right column reference entry text here.", fontsize=10.0)
+        appendix.show_pdf_page(appendix.rect, left, 0)
+        appendix.show_pdf_page(appendix.rect, right, 0)
         doc.save(pdf)
 
     with fitz.open(pdf) as doc:
         blocks = iter_native_text_blocks(doc)
-    assert detect_dual_column_from_blocks(blocks, 612.0) is False
+    assert detect_dual_column_from_blocks(blocks, 612.0) is True
+    assert detect_dual_column_pages(blocks, 612.0) == {11}
+
+    gathered = gather_structured_text(str(pdf))
+    body = [paragraph for paragraph in gathered.paragraphs if paragraph.page <= 10]
+    assert len(body) >= 100
+    assert all(paragraph.column == -1 for paragraph in body)
+    for page in range(1, 11):
+        tops = [paragraph.bbox[1] for paragraph in body if paragraph.page == page]
+        assert tops == sorted(tops), f"第 {page} 页的单栏正文顺序被打乱"
+    appendix_lines = [
+        line
+        for paragraph in gathered.paragraphs if paragraph.page == 11
+        for line in paragraph.text.split("\n")
+    ]
+    assert appendix_lines == (
+        ["Left column reference entry text here."] * 10
+        + ["Right column reference entry text here."] * 10
+    )
 
 
 def test_confirm_ordered_lists_chains_multi_item_block_and_demotes_isolated_midline_number() -> None:

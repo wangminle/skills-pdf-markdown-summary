@@ -432,6 +432,7 @@ def _rerender_asset(
     render_failures: Optional[List[Dict[str, Any]]] = None,
     ident: str = "",
     kind: str = "",
+    document: Any = None,
 ) -> bool:
     """用新 bbox 重新渲染资产图片。
 
@@ -447,23 +448,26 @@ def _rerender_asset(
         render_failures: 可选的硬失败收集列表
         ident: 资产编号，写入失败记录
         kind: 资产类型，写入失败记录
+        document: 可选的已打开 PDFDocument；精修循环复用外层文档，避免逐图重复开关 PDF
 
     Returns:
         True 如果成功
     """
     try:
-        import fitz
         from .output import save_pixmap_clean
-        from .pdf_backend import create_rect
+        from .pdf_backend import create_rect, open_pdf
 
-        doc = fitz.open(pdf_path)
+        # 与提取主链同一入口：页面旋转在打开时归一化，新 bbox 与裁剪落在同一坐标系。
+        # 直接 fitz.open 会保留 /Rotate，旋转页上按归一化 bbox 裁到的是页面空白处。
+        doc = document if document is not None else open_pdf(pdf_path)
         try:
             page = doc[page_num]
             clip = create_rect(*bbox)
             pix = page.get_pixmap(dpi=dpi, clip=clip)
             save_pixmap_clean(pix, out_path)
         finally:
-            doc.close()
+            if document is None:
+                doc.close()
         return True
     except Exception as e:
         logger.warning(f"Re-render failed for page {page_num}: {e}")
@@ -586,7 +590,9 @@ def run_refinement_pipeline(
                 page_rect = page.rect
                 text_dict = page.get_text_dict()
                 text_lines = collect_text_lines(text_dict)
-                draw_items = collect_draw_items(page.raw)
+                # 传 PDFPage 包装对象而不是 page.raw：get_drawings 的按页缓存挂在
+                # 包装对象上，传裸页面会绕开缓存、整轮重复解析。
+                draw_items = collect_draw_items(page)
 
                 from .pdf_backend import create_rect
                 image_rects: List = []
@@ -677,11 +683,13 @@ def run_refinement_pipeline(
                             f"legacy_iou={legacy_iou:.2f} < {_MAX_LEGACY_IOU_DIFF}"
                             f", status={result.quality.status}"
                         )
-                        # 几何保留 legacy，但质量告警仍落盘为 review_required
-                        _apply_quality_meta(
-                            STATUS_REVIEW_REQUIRED,
-                            [f"legacy_iou_too_low={legacy_iou:.2f}"],
-                        )
+                        extra = [f"legacy_iou_too_low={legacy_iou:.2f}"]
+                        if rec.status in _ACCEPTABLE_STATUSES:
+                            rec.warnings = list(dict.fromkeys(list(rec.warnings) + extra))
+                        elif rec.status == STATUS_REJECTED:
+                            _apply_quality_meta(STATUS_REJECTED, extra)
+                        else:
+                            _apply_quality_meta(STATUS_REVIEW_REQUIRED, extra)
                         report.kept_legacy += 1
                     elif legacy_cov < _MIN_LEGACY_COVERAGE:
                         rec_record.applied = False
@@ -689,10 +697,13 @@ def run_refinement_pipeline(
                             f"legacy_cov={legacy_cov:.2f} < {_MIN_LEGACY_COVERAGE}"
                             f" (refined too tight vs legacy), kept legacy"
                         )
-                        _apply_quality_meta(
-                            STATUS_REVIEW_REQUIRED,
-                            [f"legacy_cov_too_low={legacy_cov:.2f}"],
-                        )
+                        extra = [f"legacy_cov_too_low={legacy_cov:.2f}"]
+                        if rec.status in _ACCEPTABLE_STATUSES:
+                            rec.warnings = list(dict.fromkeys(list(rec.warnings) + extra))
+                        elif rec.status == STATUS_REJECTED:
+                            _apply_quality_meta(STATUS_REJECTED, extra)
+                        else:
+                            _apply_quality_meta(STATUS_REVIEW_REQUIRED, extra)
                         report.kept_legacy += 1
                     else:
                         legacy_signals = list(rec.source_signals)
@@ -716,8 +727,17 @@ def run_refinement_pipeline(
                         # 否则被拒绝的资产会经 _MARKDOWN_INSERTABLE 重新进入正文。
                         if legacy_status == STATUS_REJECTED:
                             _apply_quality_meta(
-                                STATUS_REVIEW_REQUIRED,
+                                STATUS_REJECTED,
                                 ["legacy_rejected_preserved"],
+                            )
+                        elif legacy_status == STATUS_REVIEW_REQUIRED:
+                            # 反向洗白：legacy 已带 object_truncation /
+                            # header_clipped 等截断告警时，精修只换了几何，
+                            # 没有按新框重跑 assess.py，不能把带告警的资产
+                            # 直接晋升为 accepted 再插回正文（BUG/ADJ-020）。
+                            _apply_quality_meta(
+                                STATUS_REVIEW_REQUIRED,
+                                ["legacy_review_preserved"],
                             )
                         else:
                             _apply_quality_meta(result.quality.status)
@@ -732,6 +752,7 @@ def run_refinement_pipeline(
                                 render_failures=render_failures,
                                 ident=str(rec.ident),
                                 kind=str(rec.kind),
+                                document=doc,
                             )
                             if rerender_ok:
                                 rec_record.applied = True
@@ -755,11 +776,16 @@ def run_refinement_pipeline(
                             rec_record.reason = "applied (no rerender, no out_path)"
                             report.applied += 1
                 else:
-                    # 非 acceptable：几何保留 legacy，四态元数据必须写回
+                    # 非 acceptable：几何保留 legacy，但质量状态必须如实写回。
+                    # ADJ-020 的「合格默认裁剪被降级」根因在精修侧：质量要按
+                    # legacy 边界守卫之后的 baseline_bbox 评估（见 refiners/
+                    # figure.py、table.py）。这里不能无条件保留 accepted——
+                    # 假精修/默认精修给出的内容级否决（文本污染等）必须落成
+                    # review_required，否则资产会被静默插入正文。
                     rec_record.applied = False
-                    status = q_status
-                    rec_record.reason = f"status={status}, kept legacy geometry"
-                    _apply_quality_meta(status)
+                    target_status = STATUS_REJECTED if rec.status == STATUS_REJECTED else q_status
+                    rec_record.reason = f"status={target_status}, kept legacy geometry"
+                    _apply_quality_meta(target_status)
                     report.kept_legacy += 1
 
             except Exception as e:

@@ -61,6 +61,13 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
             "figure/table PNGs untouched"
         ),
     )
+    parser.add_argument(
+        "--layout-backend",
+        default=None,
+        choices=["off", "pymupdf4llm"],
+        help="Optional layout backend forwarded to asset extraction (off/pymupdf4llm); "
+             "default follows PDF_SUMMARY_LAYOUT_BACKEND",
+    )
     return parser.parse_args(argv)
 
 
@@ -261,11 +268,12 @@ def _export_layout_only(layout_detail: str, paths: Dict[str, str]) -> Dict[str, 
     except Exception as exc:
         print(f"ERROR: layout model export failed: {exc}", file=sys.stderr)
         return {
-            "enabled": True, "exit_code": 1, "items": [], "omitted": [],
+            "enabled": True, "layout_only": True, "exit_code": 1, "items": [], "omitted": [],
             "extracted_count": 0, "index_json": "", "layout_model_json": layout_json,
         }
     return {
-        "enabled": False, "items": [], "index_json": "", "layout_model_json": layout_json,
+        "enabled": False, "layout_only": True, "items": [], "index_json": "",
+        "layout_model_json": layout_json,
     }
 
 
@@ -294,6 +302,8 @@ def _run_asset_extraction(args: argparse.Namespace, paths: Dict[str, str]) -> Di
     ]
     if args.allow_continued:
         extraction_args.append("--allow-continued")
+    if getattr(args, "layout_backend", None):
+        extraction_args.extend(["--layout-backend", args.layout_backend])
     extraction_args.extend([
         "--layout-model-detail", layout_detail or "blocks",
     ])
@@ -313,6 +323,7 @@ def _run_asset_extraction(args: argparse.Namespace, paths: Dict[str, str]) -> Di
         "omitted": omitted,
         "extracted_count": len(inserted) + len(omitted),
         "index_json": index_json,
+        "layout_model_json": paths.get("layout_model_json", ""),
     }
 
 
@@ -369,10 +380,19 @@ def _asset_kind_matches_text(kind: str, text: str) -> bool:
     # 英文前缀用词边界防止 "Figures"/"tables" 之外的误匹配；中文「图/表」
     # 与紧随的数字同属正则 word 字符，\b 会让「图1：」「表1：」匹配失败，
     # 故中文前缀单独匹配、不要求词边界。
+    # 与 idents.py / caption_detection.py 同一口径：带 Extended Data /
+    # Supplementary 前缀的题注同样是该资产的题注（BUG-207 已让分类与标识
+    # 符支持它们，这里漏改会让这些资产永远内联不进正文）。
     if kind == "figure":
-        return bool(re.match(r"^(?:(?:figure|fig\.?)\b|图|图表|附图)", head, re.IGNORECASE))
+        return bool(re.match(
+            r"^(?:(?:extended\s+data\s+|supplementary\s+)?(?:figure\b|fig\.\s*|fig\b\s*)|图|图表|附图)",
+            head, re.IGNORECASE,
+        ))
     if kind == "table":
-        return bool(re.match(r"^(?:(?:table|tab\.?)\b|表)", head, re.IGNORECASE))
+        return bool(re.match(
+            r"^(?:(?:extended\s+data\s+|supplementary\s+)?(?:table\b|tab\.\s*|tab\b\s*)|表)",
+            head, re.IGNORECASE,
+        ))
     return False
 
 
@@ -468,6 +488,12 @@ def _blocks_covered_by_assets(document, items, protected_idx: set):
     return covered, per_item_counts
 
 
+def _pixmap_has_no_ink(pix: Any) -> bool:
+    """整幅截图没有一个暗于 240 的像素：多半是裁到了页面空白处，不能当公式截图交付。"""
+    samples = pix.samples
+    return not samples or min(samples) >= 240
+
+
 def _preserve_equation_regions(
     document,
     asset_result: Dict[str, Any],
@@ -523,81 +549,90 @@ def _preserve_equation_regions(
 
     from lib.markdown import MarkdownBlock
     from lib.output import get_unique_path, save_pixmap_clean
+    from lib.pdf_backend import open_pdf
 
     md_dir = os.path.dirname(os.path.abspath(paths["out_md"]))
     member_indices: set = set()
     replacements: Dict[int, MarkdownBlock] = {}
-    for seq, group in enumerate(groups, 1):
-        indices = sorted(int(k) for k in group.member_keys)
-        anchor = indices[0]
-        if not group.complete:
-            stats["needs_review"] += 1
-            stats["groups"].append({
-                "page": group.page,
-                "bbox": [round(v, 1) for v in group.bbox],
-                "members": len(indices),
-                "mode": "needs_review",
-            })
-            print(
-                f"WARNING: 公式区域边界不完整，保留原文待复核（page {group.page}）",
-                file=sys.stderr,
+    doc = open_pdf(paths["pdf_path"]) if images_enabled else None
+    try:
+        for seq, group in enumerate(groups, 1):
+            indices = sorted(int(k) for k in group.member_keys)
+            anchor = indices[0]
+            if not group.complete:
+                stats["needs_review"] += 1
+                stats["groups"].append({
+                    "page": group.page,
+                    "bbox": [round(v, 1) for v in group.bbox],
+                    "members": len(indices),
+                    "mode": "needs_review",
+                })
+                print(
+                    f"WARNING: 公式区域边界不完整，保留原文待复核（page {group.page}）",
+                    file=sys.stderr,
+                )
+                continue
+            member_indices.update(indices)
+            merged = "\n".join(
+                (document.blocks[i].text or "").strip()
+                for i in indices
+                if (document.blocks[i].text or "").strip()
             )
-            continue
-        member_indices.update(indices)
-        merged = "\n".join(
-            (document.blocks[i].text or "").strip()
-            for i in indices
-            if (document.blocks[i].text or "").strip()
-        )
-        if not merged:
-            continue
-        meta = {"equation_group": group.to_dict()}
-        replacement: Optional[MarkdownBlock] = None
-        if images_enabled:
-            # BUG-151：多份 PDF 共用资源目录时文件名会撞车，save_pixmap_clean
-            # 直接替换已有文件会覆盖用户已有的截图（AGENTS.md 第 10 条）；
-            # 复用 get_unique_path 换用不冲突的文件名，保留既有文件。
-            out_path, _ = get_unique_path(
-                os.path.join(paths["asset_dir"], f"Equation_p{group.page}_{seq}.png")
-            )
-            try:
-                with fitz.open(paths["pdf_path"]) as doc:
+            if not merged:
+                continue
+            meta = {"equation_group": group.to_dict()}
+            replacement: Optional[MarkdownBlock] = None
+            if images_enabled:
+                # BUG-151：多份 PDF 共用资源目录时文件名会撞车，save_pixmap_clean
+                # 直接替换已有文件会覆盖用户已有的截图（AGENTS.md 第 10 条）；
+                # 复用 get_unique_path 换用不冲突的文件名，保留既有文件。
+                out_path, _ = get_unique_path(
+                    os.path.join(paths["asset_dir"], f"Equation_p{group.page}_{seq}.png")
+                )
+                try:
+                    # 与文本提取同一入口打开：页面旋转已归一化，公式 bbox 与裁剪在同一坐标系。
+                    # 整批公式复用同一文档，避免逐图重复开关 PDF。
                     page = doc[group.page - 1]
                     clip = fitz.Rect(group.bbox) + (-3.0, -3.0, 3.0, 3.0)
                     clip = clip & page.rect
                     pix = page.get_pixmap(dpi=300, clip=clip)
+                    if _pixmap_has_no_ink(pix):
+                        raise RuntimeError("截图没有任何墨迹")
                     save_pixmap_clean(pix, out_path)
-                rel_path = os.path.relpath(out_path, md_dir).replace("\\", "/")
+                    rel_path = os.path.relpath(out_path, md_dir).replace("\\", "/")
+                    replacement = MarkdownBlock(
+                        type="image",
+                        text=f"Equation p{group.page}",
+                        path=rel_path,
+                        caption=" ".join(merged.split()),
+                        page=group.page,
+                        meta=meta,
+                    )
+                    stats["screenshot"] += 1
+                except Exception as exc:
+                    stats["render_fallback"] += 1
+                    print(
+                        f"WARNING: 公式区域截图失败，退回文本合并（page {group.page}）: {exc}",
+                        file=sys.stderr,
+                    )
+            if replacement is None:
                 replacement = MarkdownBlock(
-                    type="image",
-                    text=f"Equation p{group.page}",
-                    path=rel_path,
-                    caption=" ".join(merged.split()),
+                    type="paragraph",
+                    text=f"```text\n{merged}\n```",
                     page=group.page,
                     meta=meta,
                 )
-                stats["screenshot"] += 1
-            except Exception as exc:
-                stats["render_fallback"] += 1
-                print(
-                    f"WARNING: 公式区域截图失败，退回文本合并（page {group.page}）: {exc}",
-                    file=sys.stderr,
-                )
-        if replacement is None:
-            replacement = MarkdownBlock(
-                type="paragraph",
-                text=f"```text\n{merged}\n```",
-                page=group.page,
-                meta=meta,
-            )
-            stats["text_merged"] += 1
-        replacements[anchor] = replacement
-        stats["groups"].append({
-            "page": group.page,
-            "bbox": [round(v, 1) for v in group.bbox],
-            "members": len(indices),
-            "mode": "screenshot" if replacement.type == "image" else "text",
-        })
+                stats["text_merged"] += 1
+            replacements[anchor] = replacement
+            stats["groups"].append({
+                "page": group.page,
+                "bbox": [round(v, 1) for v in group.bbox],
+                "members": len(indices),
+                "mode": "screenshot" if replacement.type == "image" else "text",
+            })
+    finally:
+        if doc is not None:
+            doc.close()
 
     new_blocks = []
     for idx, block in enumerate(document.blocks):
@@ -746,7 +781,10 @@ def _persist_embed_status_to_index(asset_result: Dict[str, Any]) -> None:
             str(entry.get("type") or ""),
             str(entry.get("id") or ""),
             entry.get("page"),
-            str(entry.get("file") or entry.get("current_file") or ""),
+            # 与 _split_assets_for_markdown 同口径：current_file 才是重命名后的
+            # 实际路径，file 可能停留在原名。优先级相反会让回写的嵌入状态
+            # 落到另一条（或落空）。
+            str(entry.get("current_file") or entry.get("file") or ""),
         )
 
     status_by_key = {}
@@ -819,6 +857,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     from lib.output import validate_output_targets
 
+    assets_enabled = args.images != "off" or args.tables != "off"
     output_targets = [
         (paths["out_md"], False, "输出 Markdown"),
         (paths["asset_dir"], True, "资源目录"),
@@ -826,8 +865,39 @@ def main(argv: Optional[List[str]] = None) -> int:
         (paths["blocks_json"], False, "blocks JSON"),
         (paths["report_json"], False, "report JSON"),
     ]
-    if args.layout_model_detail is not None or args.images != "off" or args.tables != "off":
+    if args.layout_model_detail is not None or assets_enabled:
         output_targets.append((paths["layout_model_json"], False, "布局 JSON"))
+    if assets_enabled:
+        # 下游资产提取会写的固定文件也要参与互撞校验：Markdown、报告等显式输出
+        # 若与它们同一路径，会在提取之后把索引或纯文本覆盖掉（CHK-101）
+        output_targets.extend(
+            (os.path.join(paths["asset_dir"], name), False, label)
+            for name, label in (
+                ("index.json", "资产索引"),
+                ("figure_contexts.json", "图表上下文 JSON"),
+                ("run.log.jsonl", "结构化日志"),
+            )
+        )
+        output_targets.extend(
+            [
+                (os.path.join(paths["text_dir"], f"{paths['stem']}.txt"), False, "纯文本"),
+                (os.path.join(paths["text_dir"], "gathered_text.json"), False, "结构化文本 JSON"),
+            ]
+        )
+        effective_layout_backend = (
+            args.layout_backend
+            if getattr(args, "layout_backend", None) not in (None, "")
+            else os.environ.get("PDF_SUMMARY_LAYOUT_BACKEND", "off")
+        )
+        if str(effective_layout_backend).strip().lower() != "off":
+            output_targets.extend(
+                (os.path.join(paths["asset_dir"], name), False, label)
+                for name, label in (
+                    ("layout_integration.json", "版式集成报告"),
+                    ("layout_pairing.json", "版式配对报告"),
+                    ("layout_refinement.json", "版式精修报告"),
+                )
+            )
     problems = validate_output_targets(output_targets, protected_paths=[paths["pdf_path"]])
     if problems:
         for problem in problems:
@@ -876,7 +946,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     placement = _place_assets_in_document(document, asset_result, paths["out_md"])
     if asset_result.get("enabled"):
         _annotate_and_persist_embed_status(asset_result, placement)
-    embed_summary = _summarize_embed_status(asset_result) if asset_result.get("enabled") else None
+    embed_summary = (
+        _summarize_embed_status(asset_result)
+        if asset_result.get("enabled") and not asset_result.get("layout_only")
+        else None
+    )
 
     from lib.markdown import render_markdown
 
@@ -948,6 +1022,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             "omitted": omitted,
             "omitted_reasons": (embed_summary or {}).get("omitted_reasons", {}),
             "index_json": asset_result.get("index_json", ""),
+            "layout_model_json": asset_result.get("layout_model_json", ""),
             "exit_code": asset_exit,
         },
         "ocr": {
@@ -991,11 +1066,18 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # 资产提取启用但失败时，必须向上游传播失败信号（避免静默产出无图 md）
     if asset_failed:
-        print(
-            f"ERROR: asset extraction failed (exit {asset_exit}); "
-            f"Markdown written without figures/tables: {paths['out_md']}",
-            file=sys.stderr,
-        )
+        if asset_result.get("layout_only"):
+            print(
+                f"ERROR: layout model export failed (exit {asset_exit}); "
+                f"Markdown written without layout_model.json: {paths['out_md']}",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"ERROR: asset extraction failed (exit {asset_exit}); "
+                f"Markdown written without figures/tables: {paths['out_md']}",
+                file=sys.stderr,
+            )
         return int(asset_exit)
     return 0
 

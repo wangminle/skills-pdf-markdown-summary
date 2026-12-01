@@ -79,14 +79,16 @@ def build_figure_contexts(
     mention_patterns = {
         'figure': re.compile(
             r"(?P<supplementary>Supplementary\s+)?(?:Extended\s+Data\s+)?"
-            r"(?:Figure|Fig\.?|图|附图)\s*"
-            r"(?P<ident>S(?:\d+|[IVX]{1,6})|\d+|[IVX]{1,6})",
+            r"(?:(?<![A-Za-z])(?:(?:Figures?|Figs?)\s+|Figs?\.\s*)|(?:图|图表|附图)\s*)"
+            # 罗马数字末尾加字母守卫："Figure in ..." 不能被当成 Figure I；
+            # 附录编号 A1/B2 与表格口径一致；英文无点词后要求空白防止 Figures1 拆成 S1。
+            r"(?P<ident>S(?:\d+|[IVX]{1,6})(?![A-Za-z])|[A-Z]\d+(?![A-Za-z])|\d+|[IVX]{1,6}(?![A-Za-z]))",
             re.IGNORECASE
         ),
         'table': re.compile(
             r"(?P<supplementary>Supplementary\s+)?(?:Extended\s+Data\s+)?"
-            r"(?:Table|Tab\.?|表)\s*"
-            r"(?P<ident>S(?:\d+|[IVX]{1,6})|\d+|[A-Z]\d+|[IVX]{1,6})",
+            r"(?:(?<![A-Za-z])(?:(?:Tables?|Tabs?)\s+|Tabs?\.\s*)|表\s*)"
+            r"(?P<ident>S(?:\d+|[IVX]{1,6})(?![A-Za-z])|\d+|[A-Z]\d+(?![A-Za-z])|[IVX]{1,6}(?![A-Za-z]))",
             re.IGNORECASE
         )
     }
@@ -112,8 +114,10 @@ def build_figure_contexts(
 
         # 在所有段落中搜索提及
         for idx, para in enumerate(paragraphs):
-            # 跳过标题段落
-            if para.is_heading:
+            # 跳过标题段落，以及 11 月新增的 caption 段落：题注本身必然提到
+            # 自己的编号，不跳过会把每张图/表自己的题注当成一次正文提及，
+            # first_mention 直接落在题注页。
+            if para.is_heading or getattr(para, "para_type", "") == "caption":
                 continue
 
             # 搜索提及
@@ -143,8 +147,25 @@ def build_figure_contexts(
                         if debug:
                             print(f"  First mention: page {para.page}, para_idx {idx}")
 
-        # 提取图注所在页附近的正文窗口
-        caption_page_paras = [p for p in paragraphs if p.page == caption_page and not p.is_heading]
+        # 提取图注所在页附近的正文窗口。只收真正提到本资产的段落：
+        # "The config 1 file ..." 这类词内 fig 假阳性不应进入上下文窗口
+        # （CHK-106 回归；BUG-251 的字母守卫只作用于提及列表）。
+        def _mentions_this_asset(text: str) -> bool:
+            for candidate in pattern.finditer(text):
+                match_ident = candidate.group("ident").upper().strip()
+                if candidate.group("supplementary") and not match_ident.startswith("S"):
+                    match_ident = "S" + match_ident
+                if match_ident == ident.upper().strip():
+                    return True
+            return False
+
+        caption_page_paras = [
+            p for p in paragraphs
+            if p.page == caption_page
+            and not p.is_heading
+            and getattr(p, "para_type", "") != "caption"
+            and _mentions_this_asset(p.text)
+        ]
         caption_text_window = " ".join(p.text for p in caption_page_paras[:3])[:500] if caption_page_paras else ""
 
         contexts.append(FigureContext(

@@ -308,21 +308,37 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         args.log_jsonl = os.path.join(out_dir, "run.log.jsonl")
 
     # 输出与日志路径必须在初始化文件 handler 前校验，避免追加日志也改动源 PDF。
+    # 本入口会写的每一个固定名字的文件都要列进来：JSON 与文本是用 open("w") 写的，
+    # 会穿透符号链接与硬链接，漏列任何一个都可能改写源 PDF（CHK-096、CHK-101）。
     from lib.output import validate_output_targets
 
-    output_problems = validate_output_targets(
-        [
-            (out_dir, True, "输出目录"),
-            (text_dir, True, "文本目录"),
-            (out_text, False, "输出文本"),
-            (index_json, False, "index JSON"),
-            (layout_model_json if args.layout_driven != "off" else None, False, "布局 JSON"),
-            (manifest_path, False, "manifest CSV"),
-            (args.log_file, False, "文本日志"),
-            (args.log_jsonl, False, "JSONL 日志"),
-        ],
-        protected_paths=[pdf_path],
-    )
+    layout_backend_name = args.layout_backend
+    if layout_backend_name is None:
+        layout_backend_name = get_env_str("PDF_SUMMARY_LAYOUT_BACKEND", "off")
+    layout_backend_enabled = bool(layout_backend_name) and layout_backend_name.lower() != "off"
+
+    output_checks = [
+        (out_dir, True, "输出目录"),
+        (text_dir, True, "文本目录"),
+        (out_text, False, "输出文本"),
+        (index_json, False, "index JSON"),
+        (layout_model_json if args.layout_driven != "off" else None, False, "布局 JSON"),
+        (gathered_json, False, "结构化文本 JSON"),
+        (figure_contexts_json, False, "图表上下文 JSON"),
+        (manifest_path, False, "manifest CSV"),
+        (args.log_file, False, "文本日志"),
+        (args.log_jsonl, False, "JSONL 日志"),
+    ]
+    if layout_backend_enabled:
+        output_checks.extend(
+            (os.path.join(out_dir, name), False, label)
+            for name, label in (
+                ("layout_integration.json", "Layout 集成报告"),
+                ("layout_pairing.json", "Layout 配对报告"),
+                ("layout_refinement.json", "Layout 精修报告"),
+            )
+        )
+    output_problems = validate_output_targets(output_checks, protected_paths=[pdf_path])
     if output_problems:
         for problem in output_problems:
             logger.error(problem)
@@ -393,13 +409,9 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         )
 
     # === A1: Layout 语义区域后端（feature flag） ===
-    layout_backend_name = args.layout_backend
-    if layout_backend_name is None:
-        layout_backend_name = get_env_str("PDF_SUMMARY_LAYOUT_BACKEND", "off")
-
     layout_result = None
     layout_report = None
-    if layout_backend_name and layout_backend_name.lower() != "off":
+    if layout_backend_enabled:
         try:
             from lib.backends import get_backend
             from lib.layout_integration import build_integration_report
@@ -678,6 +690,7 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
             layout_model=layout_model,
             validation=validation,
             inventory=inventory,
+            text_file=out_text,
         )
     except OSError as e:
         logger.error(f"写入输出文件失败: {e}")

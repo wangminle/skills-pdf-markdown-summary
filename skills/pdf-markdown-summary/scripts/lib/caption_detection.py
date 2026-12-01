@@ -279,7 +279,9 @@ _EXPLICIT_CAPTION_PREFIX_RE = re.compile(
     # 子图尾巴（3a / 5-b / 6(c)）与 idents.py 的 FIGURE_LINE_RE 保持同一套
     # 可选模式，否则 "Figure 3a:" 会被主正则匹配、却不算显式题注，
     # 导致 inventory reconcile 系统性缺子图。
-    r"^(?:extended\s+data\s+figure|supplementary\s+(?:figure|table)|figure|fig\.?|table|tab\.?|图|表)"
+    r"^(?:extended\s+data\s+(?:figure|fig\.?|table|tab\.?)"
+    r"|supplementary\s+(?:figure|fig\.?|table|tab\.?)"
+    r"|figure|fig\.?|table|tab\.?|附图|图表|图|表)"
     r"\s*(?:[A-Z]?\d+|[IVXLCDM]{1,5})"
     r"(?:\s*[-–]?\s*[A-Za-z]|\s*\([A-Za-z]\))?"
     r"\s*",
@@ -367,21 +369,27 @@ def is_likely_reference_context(text: str) -> bool:
     reference_patterns = [
         r'as shown in', r'see (figure|table)', r'refer to',
         r'shown in (figure|table)', r'listed in (table)',
-        r'^table\s+[A-Z]?\d+\s+appendix\b',
-        r'^table\s+[A-Z]?\d+\s*,\s*(?:we|this|the)\b',
+        r'^table\s+[a-z]?\d+\s+appendix\b',
+        r'^table\s+[a-z]?\d+\s*,\s*(?:we|this|the)\b',
         # 与 _PERIOD_BODY_OPENER_ALT 同一口径：this/the 不算正文证据
         # （"Figure 1. The proposed architecture" 是题注），只有真正的接续词才算。
-        rf'^(?:table|figure|fig\.?)\s+[A-Z]?\d+\s*\.\s*(?:{_PERIOD_BODY_OPENER_ALT})\b',
+        rf'^(?:table|figure|fig\.?)\s+[a-z]?\d+\s*\.\s*(?:{_PERIOD_BODY_OPENER_ALT})\b',
         # 复数标签 + 编号并列（"Figures 3 and 4" / "Figures A9-A11"）是正文
         # 引用的强信号，真实 caption 极少以复数列举开头；连字符两侧允许零
         # 空格（"A9-A11" 是最常见的区间写法）。
         r'^(?:tables|tabs\.?|figures|figs\.?)\s+[a-z]?\d+\s*(?:and|,|;|–|-|to)\s*[a-z]?\d+\b',
         # 「标签 + 编号 + 描述动词 + that/how 从句」是正文句；限定 that/how
         # 是为了不误伤 "Figure 3 shows the architecture" 这类句式 caption。
-        rf'^(?:tables?|tabs?\.?|figures?|figs?\.?)\s*[a-z]?\d+\s+(?:{_CAPTION_DESCRIPTION_VERB_ALT})\s+(?:that|how)\b',
+        rf'^(?:tables?|tabs?\.?|figures?|figs?\.?)\s*[a-z]?\d+'
+        rf'(?:\s*\([^)]{{1,24}}\))?\s+(?:{_CAPTION_DESCRIPTION_VERB_ALT})\s+(?:that|how)\b',
         # 同一句式若在句号后继续写下一句，已经是正文而不是题注。
         # "Table 4 presents the results of the factor analysis. The six factors..."
-        rf'^(?:tables?|tabs?\.?|figures?|figs?\.?)\s+[a-z]?\d+\s+(?:{_CAPTION_DESCRIPTION_VERB_ALT})\b.{{8,}}\.\s+\w',
+        rf'^(?:tables?|tabs?\.?|figures?|figs?\.?)\s+[a-z]?\d+'
+        rf'(?:\s*\([^)]{{1,24}}\))?\s+(?:{_CAPTION_DESCRIPTION_VERB_ALT})\b.{{8,}}\.\s+\w',
+        # 「标签 + 编号 + 括注 + 描述动词」的单句正文引用（Fig. 6 (middle) shows ...）；
+        # 真题注在编号后是冒号/句点或名词短语，不会紧跟括注和动词。
+        rf'^(?:tables?|tabs?\.?|figures?|figs?\.?)\s*[a-z]?\d+'
+        rf'\s*\([^)]{{1,24}}\)\s*(?:{_CAPTION_DESCRIPTION_VERB_ALT})\b.{{6,}}$',
         r'如.*所示', r'见.*图', r'参见', r'如.*表.*所示',
         r'according to (figure|table)', r'based on (figure|table)',
         r'from (figure|table)',
@@ -490,9 +498,14 @@ def find_all_caption_candidates(
                         following_blocks=page_blocks[blk_idx + 1:],
                         word_forms=word_forms,
                     )
+                    if merged is None:
+                        # 首行索引有效时，merge_caption_lines 的唯一 None 出口是
+                        # 「正文引用句」。退回单行继续提取会把 "Table A1, we..."
+                        # 这类正文引用当成题注候选。
+                        continue
                     candidate = CaptionCandidate(
-                        rect=merged.rect if merged else create_rect(*ln.get("bbox", [0, 0, 0, 0])),
-                        text=merged.text if merged else text_stripped,
+                        rect=merged.rect,
+                        text=merged.text,
                         number=number,
                         kind=kind,
                         page=page_num,

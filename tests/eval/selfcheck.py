@@ -209,6 +209,28 @@ def main() -> int:
                                        "final_bbox": [1, 2, 3, 4]})
         check("normalize_prediction: 仅 final_bbox 也可出框",
               p["has_bbox"] and p["content_bboxes"][0].as_list() == [1.0, 2.0, 3.0, 4.0])
+        # BUG-244：正式索引指向的 PNG 不存在时不得算作已导出
+        missing_png = normalize_prediction(
+            "d", {"id": "4", "type": "figure", "page": 5,
+                  "file": "not-there.png", "final_bbox": [1, 2, 3, 4]},
+            base_dir=formal_dir,
+        )
+        check("缺 PNG 的索引条目不导出", not missing_png["has_bbox"], str(missing_png["has_bbox"]))
+        (formal_dir / "present.png").write_bytes(b"x")
+        present_png = normalize_prediction(
+            "d", {"id": "4", "type": "figure", "page": 5,
+                  "file": "present.png", "final_bbox": [1, 2, 3, 4]},
+            base_dir=formal_dir,
+        )
+        check("存在的 PNG 保持导出", present_png["has_bbox"], str(present_png["has_bbox"]))
+        # BUG-244：源文档缺失时混正文不可判定，不能报零混正文
+        res_missing = evaluate_document(gt_assets, preds_ok, lines_provider=lambda d, p: None)
+        check("缺源文档：混正文不计入判定",
+              res_missing["metrics"]["excess_body_text"]["n_judged"] == 0,
+              str(res_missing["metrics"]["excess_body_text"]))
+        check("缺源文档：行标记 body_source_missing",
+              res_missing["rows"][0].get("body_source_missing") is True,
+              str(res_missing["rows"][0]))
 
         # 8) LabelMe 跨页拆分为多条记录（Critical #2 防回退）
         lm1 = root / "page_0012.json"

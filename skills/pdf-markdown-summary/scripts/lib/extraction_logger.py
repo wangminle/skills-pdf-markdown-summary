@@ -38,6 +38,7 @@ from pathlib import Path
 # ============================================================================
 
 _RUN_ID: Optional[str] = None
+_CONSOLE_HANDLER: Optional[logging.Handler] = None
 _LOG_FILE_HANDLER: Optional[logging.FileHandler] = None
 _JSONL_FILE: Optional[Path] = None
 _EVENTS: List[Dict[str, Any]] = []  # 内存中的事件列表（用于写入 run.log.jsonl）
@@ -182,21 +183,32 @@ def configure_logging(
     Returns:
         运行 ID
     """
-    global _RUN_ID, _LOG_FILE_HANDLER, _JSONL_FILE
+    global _RUN_ID, _CONSOLE_HANDLER, _LOG_FILE_HANDLER, _JSONL_FILE
 
     # 设置运行 ID
     _RUN_ID = run_id or generate_run_id()
 
-    # 解析日志级别
-    log_level = LOG_LEVELS.get(level.upper(), logging.INFO)
-
     # 获取根 logger
     root_logger = logging.getLogger()
-    root_logger.setLevel(log_level)
 
-    # 清除现有 handler
-    for handler in root_logger.handlers[:]:
-        root_logger.removeHandler(handler)
+    # 重复调用时仅移除并关闭本模块自身创建的 handler，保留外部宿主或 pytest
+    # caplog 挂载的 handler（BUG-258）。同时清掉上一轮的 JSONL 与 _EVENTS。
+    for owned_handler in (_CONSOLE_HANDLER, _LOG_FILE_HANDLER):
+        if owned_handler is not None:
+            if owned_handler in root_logger.handlers:
+                root_logger.removeHandler(owned_handler)
+            try:
+                owned_handler.close()
+            except Exception:
+                pass
+    _CONSOLE_HANDLER = None
+    _LOG_FILE_HANDLER = None
+    _JSONL_FILE = None
+    _EVENTS.clear()
+
+    # 解析日志级别
+    log_level = LOG_LEVELS.get(level.upper(), logging.INFO)
+    root_logger.setLevel(log_level)
 
     # 控制台 handler
     console_handler = logging.StreamHandler(sys.stderr)
@@ -209,6 +221,7 @@ def configure_logging(
         console_format = "[%(levelname)s] %(message)s"
         console_handler.setFormatter(logging.Formatter(console_format))
 
+    _CONSOLE_HANDLER = console_handler
     root_logger.addHandler(console_handler)
 
     # 文件 handler（可选）
