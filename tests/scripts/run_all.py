@@ -544,6 +544,26 @@ def main(argv: Optional[List[str]] = None) -> int:
             "name": "题注对账正文引用回归 (20261201)",
             "path": TESTS_SCRIPTS_DIR / "test_caption_inventory_inline_reference_20261201.py",
         },
+        {
+            "name": "资产发布故障与摘要复用回归 (20261202)",
+            "path": TESTS_SCRIPTS_DIR / "test_asset_publication_20261202.py",
+        },
+        {
+            "name": "参考 PDF 混排与紧凑表回归 (20261202)",
+            "path": TESTS_SCRIPTS_DIR / "test_ref_fixes_20261202.py",
+        },
+        {
+            "name": "DocLayout 章节标题与算法结构回归 (20261202)",
+            "path": TESTS_SCRIPTS_DIR / "test_doclayout_structure_residual_20261202.py",
+        },
+        {
+            "name": "DocLayout 图表裁剪边界回归 (20261202)",
+            "path": TESTS_SCRIPTS_DIR / "test_doclayout_crops_residual_20261202.py",
+        },
+        {
+            "name": "内嵌示例题注对账回归 (20261202)",
+            "path": TESTS_SCRIPTS_DIR / "test_caption_example_residual_20261202.py",
+        },
     ])
 
     # 清单完备性闸门：清单是硬编码的，新增 test_*.py 若忘了登记，

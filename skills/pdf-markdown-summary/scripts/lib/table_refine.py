@@ -157,6 +157,58 @@ def expand_clip_to_rendered_horizontal_rule(
     return clip
 
 
+def _is_wrapped_prose_tail(
+    rect: Any,
+    text: str,
+    text_lines: List[Tuple[Any, float, str]],
+    ref_width: float,
+) -> bool:
+    """判断单段短文本行是否为上方满宽正文段落的句末折行短尾行。"""
+    txt = (text or "").strip()
+    if not txt or ref_width <= 1.0:
+        return False
+    if float(rect.width) >= ref_width * 0.55:
+        return False
+    if not txt.rstrip().endswith((".", "。", "!", "?")):
+        return False
+    for prev_rect, _prev_fs, prev_text in text_lines or []:
+        if prev_rect is None:
+            continue
+        ptxt = (prev_text or "").strip()
+        if not ptxt or prev_rect.y1 > rect.y0 + 1.0:
+            continue
+        v_gap = float(rect.y0) - float(prev_rect.y1)
+        if v_gap > max(6.0, float(rect.height) * 0.65):
+            continue
+        if abs(float(prev_rect.x0) - float(rect.x0)) > 4.0:
+            continue
+        if float(prev_rect.width) >= ref_width * 0.55 and len(ptxt.split()) >= 10:
+            return True
+    return False
+
+
+def _is_runin_prose_two_cell_row(
+    distinct_cells: List[Tuple[Any, str]],
+    row_text: str,
+) -> bool:
+    """判断同行两段文本是否为「粗体行内小标题 + 长正文首句」（而非表格行）。"""
+    if len(distinct_cells) != 2:
+        return False
+    cell_gap = float(distinct_cells[1][0].x0) - float(distinct_cells[0][0].x1)
+    word_count = len(row_text.split())
+    numeric_count = len(re.findall(r"\d+(?:\.\d+)?%?", row_text))
+    second_words = len(distinct_cells[1][1].split())
+    return (
+        cell_gap <= 18.0
+        and word_count >= 9
+        and numeric_count <= 1
+        and (
+            second_words >= 6
+            or row_text.rstrip().endswith(("-", ".", "。", ",", ";", "；"))
+        )
+    )
+
+
 def refine_clip_to_table_band(
     clip: Any,
     caption_rect: Any,
@@ -172,37 +224,52 @@ def refine_clip_to_table_band(
         return clip, False
 
     row_tolerance = max(2.0, (typical_line_h or 10.0) * 0.45)
-    candidates: List[Tuple[Any, str]] = []
-    for line_rect, _font_size, text in text_lines:
+    candidates: List[Tuple[Any, str, float]] = []
+    for line_rect, font_size, text in text_lines:
         txt = text.strip()
         inter = line_rect & clip
         if not txt or inter.width <= 0 or inter.height <= 0:
             continue
-        candidates.append((inter, txt))
+        candidates.append((inter, txt, float(font_size or 0.0)))
 
     if not candidates:
         return clip, False
 
     candidates.sort(key=lambda item: (item[0].y0, item[0].x0))
     rows: List[List[Tuple[Any, str]]] = []
+    row_font_sizes: List[List[float]] = []
     row_centers: List[float] = []
-    for item in candidates:
-        center = (item[0].y0 + item[0].y1) / 2.0
+    for rect, txt, fs in candidates:
+        center = (rect.y0 + rect.y1) / 2.0
         if rows and abs(center - row_centers[-1]) <= row_tolerance:
-            rows[-1].append(item)
+            rows[-1].append((rect, txt))
+            if fs > 0:
+                row_font_sizes[-1].append(fs)
             row_centers[-1] = sum((r.y0 + r.y1) / 2.0 for r, _ in rows[-1]) / len(rows[-1])
         else:
-            rows.append([item])
+            rows.append([(rect, txt)])
+            row_font_sizes.append([fs] if fs > 0 else [])
             row_centers.append(center)
 
-    def classify_table_row(row: List[Tuple[Any, str]]) -> str:
-        distinct_cells = []
+    row_median_fs = [
+        sorted(fs_list)[len(fs_list) // 2] if fs_list else 0.0
+        for fs_list in row_font_sizes
+    ]
+
+    def _distinct_cells(row: List[Tuple[Any, str]]) -> List[Tuple[Any, str]]:
+        distinct_cells: List[Tuple[Any, str]] = []
         for rect, text in sorted(row, key=lambda item: item[0].x0):
             if distinct_cells and rect.x0 <= distinct_cells[-1][0].x1 + 2.0:
                 previous_rect, previous_text = distinct_cells[-1]
                 distinct_cells[-1] = (previous_rect | rect, previous_text + " " + text)
             else:
                 distinct_cells.append((rect, text))
+        return distinct_cells
+
+    row_distinct_cells = [_distinct_cells(row) for row in rows]
+
+    def classify_table_row(row_idx: int) -> str:
+        distinct_cells = row_distinct_cells[row_idx]
         if len(distinct_cells) > min_cells_per_row:
             return "strong"
         row_rect = distinct_cells[0][0]
@@ -230,7 +297,7 @@ def refine_clip_to_table_band(
                 return "weak"
         return "none"
 
-    row_kinds = [classify_table_row(row) for row in rows]
+    row_kinds = [classify_table_row(idx) for idx in range(len(rows))]
     use_weak_rows = not any(kind == "strong" for kind in row_kinds)
     if direction == "above":
         ordered_indices = list(range(len(rows) - 1, -1, -1))
@@ -248,11 +315,35 @@ def refine_clip_to_table_band(
     row_summaries = [summarize_row(idx) for idx in range(len(rows))]
     max_bridge_gap = max(80.0, (typical_line_h or 10.0) * 7.0)
 
+    def _selected_table_font_size() -> float:
+        fs_vals = [row_median_fs[i] for i in selected if row_median_fs[i] > 0]
+        if not fs_vals:
+            return 0.0
+        fs_vals.sort()
+        return fs_vals[len(fs_vals) // 2]
+
+    def _is_larger_font_prose_row(row_idx: int, table_fs: float) -> bool:
+        """当前行字号显著大于已确认的紧凑表格字号，且呈正文尾行/行内标题首句形态。"""
+        if table_fs <= 0 or row_median_fs[row_idx] < table_fs * 1.30:
+            return False
+        r_rect, r_text = row_summaries[row_idx]
+        if r_rect is None:
+            return False
+        dcells = row_distinct_cells[row_idx]
+        if len(dcells) == 1 and _is_wrapped_prose_tail(r_rect, r_text, text_lines, float(clip.width)):
+            return True
+        if _is_runin_prose_two_cell_row(dcells, r_text):
+            return True
+        if len(dcells) == 1 and len(r_text.split()) >= 10 and float(r_rect.width) >= float(clip.width) * 0.55:
+            return True
+        return False
+
     def has_future_table_evidence(position: int) -> bool:
         current_idx = ordered_indices[position]
         current_rect, _current_text = row_summaries[current_idx]
         if current_rect is None:
             return False
+        table_fs = _selected_table_font_size()
         for future_position in range(position + 1, min(len(ordered_indices), position + 9)):
             future_idx = ordered_indices[future_position]
             future_rect, future_text = row_summaries[future_idx]
@@ -264,6 +355,8 @@ def refine_clip_to_table_band(
                 distance = future_rect.y0 - current_rect.y1
             if distance > max_bridge_gap:
                 break
+            if _is_larger_font_prose_row(future_idx, table_fs):
+                continue
             if (
                 row_kinds[future_idx] == "strong"
                 or (
@@ -284,6 +377,8 @@ def refine_clip_to_table_band(
     for position, idx in enumerate(ordered_indices):
         row_rect, row_text = row_summaries[idx]
         if started and selected:
+            if _is_larger_font_prose_row(idx, _selected_table_font_size()):
+                break
             previous_idx = selected[-1]
             if direction == "above":
                 gap = min(r.y0 for r, _ in rows[previous_idx]) - max(r.y1 for r, _ in rows[idx])
@@ -901,8 +996,17 @@ def expand_clip_to_nearby_table_header(
         toward_caption: str,
         search_clip: Any,
     ) -> List[Any]:
+        # 估算当前表体字号：用于识别显著更大字号的正文段落，避免误当表头
+        inner_fs = sorted(
+            float(fs)
+            for r, fs, t in text_lines
+            if r is not None and (t or "").strip() and float(fs or 0.0) > 0
+            and (r & clip).height >= max(2.0, float(r.height) * 0.5)
+            and (r & clip).width > 0
+        )
+        table_med_fs = inner_fs[len(inner_fs) // 2] if inner_fs else 0.0
         found: List[Any] = []
-        for line_rect, _font_size, text in text_lines:
+        for line_rect, font_size, text in text_lines:
             txt = (text or "").strip()
             if not txt:
                 continue
@@ -913,6 +1017,14 @@ def expand_clip_to_nearby_table_header(
             if len(txt) > 140:
                 continue
             if len(txt) > 80 and txt.rstrip().endswith((".", "。", "!", "?", "；", ";")):
+                continue
+            words = txt.split()
+            larger_prose_font = table_med_fs > 0 and float(font_size or 0.0) >= table_med_fs * 1.30
+            if larger_prose_font and (
+                (len(words) >= 8 and float(line_rect.width) >= float(search_clip.width) * 0.55)
+                or (len(words) >= 6 and txt.rstrip().endswith("-"))
+                or _is_wrapped_prose_tail(line_rect, txt, text_lines, float(search_clip.width))
+            ):
                 continue
 
             inter = line_rect & band
@@ -1085,9 +1197,42 @@ def expand_table_clip_to_text_bounds(
     def _looks_like_structured_table_row(row_rect: Any, part_count: int, text: str) -> bool:
         return part_count >= 2
 
+    inner_clip_fs = sorted(
+        float(fs)
+        for r, fs, t in text_lines
+        if r is not None and (t or "").strip() and float(fs or 0.0) > 0
+        and (r & clip).height >= max(2.0, float(r.height) * 0.5)
+        and (r & clip).width > 0
+    )
+    clip_table_med_fs = inner_clip_fs[len(inner_clip_fs) // 2] if inner_clip_fs else 0.0
+
+    def _row_max_font_size(row_rect: Any) -> float:
+        best = 0.0
+        for r, fs, t in text_lines:
+            if r is None or not (t or "").strip():
+                continue
+            if min(r.y1, row_rect.y1) - max(r.y0, row_rect.y0) >= max(2.0, float(r.height) * 0.5):
+                if min(r.x1, row_rect.x1) - max(r.x0, row_rect.x0) > 0:
+                    best = max(best, float(fs or 0.0))
+        return best
+
     def _looks_like_body_row(row_rect: Any, part_count: int, text: str) -> bool:
+        # 章节/附录编号与标题常被 PDF 拆成 1～2 个同高片段。字号明显大于已确认
+        # 表格时应停止扩边，不能只因同一行存在两个片段就继续加行。
+        if part_count <= 2 and re.match(
+            r"^(?:[A-Z]\.\d+(?:\.\d+)*\.?\s+\S|\d+(?:\.\d+)+\.?\s+[A-Za-z\u4e00-\u9fff]|\d+\.?\s+[A-Z][A-Za-z]{2,}|(?:Appendix\s+)?[A-Z]\.?\s+[A-Z][A-Za-z]{2,})",
+            text.strip(),
+        ):
+            if clip_table_med_fs > 0 and _row_max_font_size(row_rect) >= clip_table_med_fs * 1.30:
+                return True
         if part_count >= 2:
             return False
+        if (
+            clip_table_med_fs > 0
+            and _row_max_font_size(row_rect) >= clip_table_med_fs * 1.30
+            and _is_wrapped_prose_tail(row_rect, text, text_lines, float(reference_clip.width))
+        ):
+            return True
         words = text.split()
         stripped = text.strip()
         sentence_like = (

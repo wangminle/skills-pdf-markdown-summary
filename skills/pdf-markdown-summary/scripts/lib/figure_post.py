@@ -13,7 +13,12 @@ except ImportError:
     fitz = None  # type: ignore
 
 from .direction import captions_share_column
-from .text_trim import AUTHOR_EMAIL_RE, _looks_like_short_figure_label
+from .text_trim import (
+    AUTHOR_EMAIL_RE,
+    _looks_like_short_figure_label,
+    has_author_contact_cue,
+    is_author_contact_text,
+)
 
 
 def trim_far_side_noise_before_content(
@@ -280,6 +285,16 @@ def expand_clip_to_nearby_figure_title(
                 return True
         return False
 
+    def _has_byline_context(rect: Any) -> bool:
+        if page_rect is None or rect.y1 > page_rect.y0 + page_rect.height * 0.30:
+            return False
+        for other, _size, text in text_lines:
+            gap = rect.y0 - other.y1
+            overlap = min(rect.x1, other.x1) - max(rect.x0, other.x0)
+            if 0 <= gap <= rect.height * 2 and overlap > 0 and has_author_contact_cue(text or ""):
+                return True
+        return False
+
     current = fitz.Rect(limited_clip)
     while True:
         candidates: List[Any] = []
@@ -289,15 +304,20 @@ def expand_clip_to_nearby_figure_title(
                 continue
             if font_size > max_title_font_size:
                 continue
-            # 论文首页独立的作者联络行容易被当作图内标题向外恢复。
-            # 精确识别邮箱地址，保留 Precision@top5 一类图内标题。
-            if AUTHOR_EMAIL_RE.fullmatch(txt):
+            # 邮箱可作为真实图例。只有作者联络写法或邻近的首页隶属行
+            # 提供附加证据时，才阻止它被当作图内标题恢复。
+            if is_author_contact_text(txt) or (
+                AUTHOR_EMAIL_RE.fullmatch(txt) and _has_byline_context(line_rect)
+            ):
                 continue
             if (_is_body_tail_fragment(txt) or len(txt) > 100
                     or _is_wrapped_body_line(line_rect, font_size)
                     or _links_to_wrapped_tail_below(line_rect, txt)):
                 continue
             if _is_numbered_section(txt) or _is_section_number_only(txt) or _is_page_header(line_rect, txt):
+                continue
+            # 独立公式编号（如 "(2)"、"(3)"、"(1.2)"）不属于图内标题。
+            if re.fullmatch(r"\(\s*\d+(?:\.\d+)*\s*\)", txt):
                 continue
             if _has_adjacent_section_number(line_rect):
                 continue
@@ -334,6 +354,64 @@ def expand_clip_to_nearby_figure_title(
             break
 
     return current
+
+def trim_figure_top_equation_number_fragment(
+    clip: Any,
+    text_lines: List[Tuple[Any, float, str]],
+    object_rects: List[Any],
+) -> Any:
+    """移除图框远侧右上角只剩几 pt 的独立公式编号，保留已识别的图形和文字。"""
+    if fitz is None or not object_rects:
+        return clip
+
+    number_pattern = re.compile(r"\(\s*\d+(?:\.\d+)*\s*\)")
+    eq_operator_pattern = re.compile(r"[=≈≤≥≠∑∫∏∈→←±×÷+\-^_]")
+    for index, (number, _size, text) in enumerate(text_lines):
+        if not number_pattern.fullmatch((text or "").strip()):
+            continue
+        if not clip.x0 + 0.70 * clip.width <= number.x0 < clip.x1:
+            continue
+        overlap = number.y1 - clip.y0
+        if number.y0 >= clip.y0 or not 0 < overlap <= min(3.0, 0.35 * number.height):
+            continue
+        edge = number.y1 + 0.25  # 避免渲染像素取整重新留下编号尾缘。
+        # 相邻的同列公式编号或同行左侧公式主体给出独立证据，避免误削孤立的图内面板编号。
+        has_preceding_eq_num = any(
+            other_idx != index
+            and 0 <= number.y0 - other.y1 <= 2 * number.height
+            and abs(number.x1 - other.x1) <= 2.0
+            and number_pattern.fullmatch((other_text or "").strip())
+            for other_idx, (other, _font, other_text) in enumerate(text_lines)
+        )
+        has_same_row_equation = any(
+            other_idx != index
+            and (other_text or "").strip()
+            and other.x1 <= number.x0 - 8.0
+            and (other.y1 <= edge or other.x1 <= clip.x0)
+            and (
+                min(number.y1, other.y1) - max(number.y0, other.y0)
+                >= 0.35 * min(max(1.0, number.height), max(1.0, other.height))
+            )
+            and eq_operator_pattern.search(other_text or "")
+            for other_idx, (other, _font, other_text) in enumerate(text_lines)
+        )
+        if not (has_preceding_eq_num or has_same_row_equation):
+            continue
+
+        def intersects_trim_strip(rect: Any) -> bool:
+            return rect.x0 < clip.x1 and rect.x1 > clip.x0 and rect.y0 < edge and rect.y1 >= clip.y0
+
+        if any(intersects_trim_strip(rect) for rect in object_rects):
+            continue
+        if any(
+            intersects_trim_strip(rect) for other, (rect, _font, content) in enumerate(text_lines)
+            if other != index and (content or "").strip()
+        ):
+            continue
+        return fitz.Rect(clip.x0, edge, clip.x1, clip.y1)
+
+    return clip
+
 
 def expand_clip_to_nearby_figure_objects(
     limited_clip: Any,

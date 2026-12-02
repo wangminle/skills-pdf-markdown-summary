@@ -15,6 +15,9 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set,
 logger = logging.getLogger(__name__)
 
 from .caption_detection import (
+    caption_is_in_embedded_source,
+    caption_page_right_column_start,
+    embedded_source_caption_panels,
     is_caption_anchor_candidate,
     is_caption_reference,
 )
@@ -185,6 +188,7 @@ def expected_captions_from_index(index: CaptionIndex) -> List[ExpectedCaption]:
                          cand.text, cand.block or {},
                          FIGURE_LINE_RE if cand.kind == "figure" else TABLE_LINE_RE,
                          line_idx=cand.line_idx,
+                         right_column_start=index.right_column_starts.get(page),
                      )]
             if not valid:
                 continue
@@ -206,8 +210,7 @@ def expected_captions_from_index(index: CaptionIndex) -> List[ExpectedCaption]:
 def expected_captions_from_page_text(doc: Any) -> List[ExpectedCaption]:
     """从页面文本层独立扫描题注期望，不依赖识别器评分索引。
 
-    识别器从未入选的题注仍可进入对账；正文引用仍由
-    ``is_caption_anchor_candidate`` / ``is_caption_reference`` 过滤。
+    识别器从未入选的题注仍可进入对账。排除正文引用和有明确版面证据的内嵌原文题注。
     """
     from .idents import (
         extract_figure_ident,
@@ -222,6 +225,8 @@ def expected_captions_from_page_text(doc: Any) -> List[ExpectedCaption]:
     for pno in range(page_count):
         page = doc[pno]
         page_dict = page.get_text("dict") if hasattr(page, "get_text") else page.raw.get_text("dict")
+        right_column_start = caption_page_right_column_start(page_dict)
+        embedded_panels = embedded_source_caption_panels(page, page_dict)
         for block_idx, block in enumerate(page_dict.get("blocks", [])):
             if block.get("type") != 0:
                 continue
@@ -239,9 +244,11 @@ def expected_captions_from_page_text(doc: Any) -> List[ExpectedCaption]:
                     match = pattern.match(text)
                     if not match:
                         continue
-                    if not is_caption_anchor_candidate(text):
+                    if not is_caption_anchor_candidate(text) or caption_is_in_embedded_source(line, embedded_panels):
                         continue
-                    if is_caption_reference(text, block, pattern, line_idx=line_idx):
+                    if is_caption_reference(
+                        text, block, pattern, line_idx=line_idx, right_column_start=right_column_start,
+                    ):
                         continue
                     try:
                         ident = str(extract(match))
@@ -564,14 +571,25 @@ def objects_truncated_on_far_side(
             return True
         return any(ink_probe(b) for b in _outside_bands(obj, (fx0, fy0, fx1, fy1)))
 
+    bound_x0 = min(sx0, fx0)
+    bound_y0 = min(sy0, fy0)
+    bound_x1 = max(sx1, fx1)
+    bound_y1 = max(sy1, fy1)
+
     for obj in object_bboxes:
         if len(obj) < 4:
             continue
-        ox0, oy0, ox1, oy1 = (float(v) for v in obj[:4])
-        inter_s_w = max(0.0, min(ox1, sx1) - max(ox0, sx0))
-        inter_s_h = max(0.0, min(oy1, sy1) - max(oy0, sy0))
+        raw_ox0, raw_oy0, raw_ox1, raw_oy1 = (float(v) for v in obj[:4])
+        inter_s_w = max(0.0, min(raw_ox1, sx1) - max(raw_ox0, sx0))
+        inter_s_h = max(0.0, min(raw_oy1, sy1) - max(raw_oy0, sy0))
         if inter_s_w <= 0 or inter_s_h <= 0:
             continue
+        # 将对象限制在当前资产合法搜索/裁剪域内再判定截断，避免跨过自身题注或邻近图表的
+        # 大幅白底画布在搜索域外探测到题注/相邻图表墨迹而产生误报。
+        ox0 = max(raw_ox0, bound_x0)
+        oy0 = max(raw_oy0, bound_y0)
+        ox1 = min(raw_ox1, bound_x1)
+        oy1 = min(raw_oy1, bound_y1)
         area = max(0.0, ox1 - ox0) * max(0.0, oy1 - oy0)
         if area < min_area:
             continue

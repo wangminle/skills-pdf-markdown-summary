@@ -2493,3 +2493,34 @@ def test_figure_baseline_does_not_stop_at_metric_with_at_sign(metric: str) -> No
     )
 
     assert limit_clip_by_text_blocks(clip, caption, "above", [label]) == clip
+
+
+def test_real_email_figure_title_is_restored_by_asset_entry(tmp_path: Path) -> None:
+    import json
+
+    from core.extract_pdf_assets import main as extract_main
+
+    pdf_path = tmp_path / "chart.pdf"
+    with fitz.open() as doc:
+        page = doc.new_page(width=612, height=792)
+        page.insert_text((60, 65), "Detection error by representative mailbox.", fontsize=10)
+        label = "owner@example.com"
+        page.insert_text((100, 196), label, fontsize=9)
+        page.draw_rect(fitz.Rect(70, 205, 390, 337), width=1)
+        for index in range(9):
+            x0 = 85 + index * 33
+            page.draw_rect(fitz.Rect(x0, 322 - index * 10, x0 + 11, 334), fill=(0, 0.25, 0.55))
+        page.insert_text((70, 366), "Figure 1: Detection error for the example mailbox.", fontsize=10)
+        doc.save(pdf_path)
+
+    out = tmp_path / "images"
+    assert extract_main([
+        "--pdf", str(pdf_path), "--out-dir", str(out),
+        "--out-text", str(tmp_path / "text" / "paper.txt"), "--preset", "robust",
+    ]) == 0
+    data = json.loads((out / "index.json").read_text(encoding="utf-8"))
+    assert len(data["items"]) == 1
+    item = data["items"][0]
+    assert item["status"] == "accepted"
+    with fitz.open(pdf_path) as doc:
+        assert label in doc[0].get_text(clip=fitz.Rect(item["final_bbox"]))

@@ -127,10 +127,7 @@ def evaluate_document(
             row["coverage"] = round(inter / gt_area, 4) if gt_area > 0 else None
             row["purity"] = round(inter / pred_area, 4) if pred_area > 0 else None
             row["truncated"] = _is_truncated(gt, pb)
-            # 同 kind+ident+页码才算配对正确（tier 0）
-            row["pair_correct"] = (
-                pred["ident"] == gt["ident"] and pred["occurrence"] == gt["occurrence"]
-            )
+            row["pair_correct"] = m["correct_matches"][gt["key"]]
             if lines_provider is not None:
                 lines = lines_provider(gt["document_id"], gt["caption_page"])
                 if lines is None:

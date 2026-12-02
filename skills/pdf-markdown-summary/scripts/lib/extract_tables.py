@@ -33,7 +33,7 @@ from .idents import TABLE_LINE_RE, build_output_basename, extract_table_ident, l
 from .caption_detection import (
     build_caption_index, select_best_caption, find_all_caption_candidates,
     merge_caption_lines, is_caption_reference, is_likely_reference_context,
-    collect_caption_word_forms,
+    collect_caption_word_forms, embedded_source_caption_panels, caption_is_in_embedded_source,
 )
 from .assess import (
     AssessmentInput,
@@ -54,6 +54,7 @@ from .acceptance import (
 from .clip_limit import (
     limit_clip_by_neighbor_captions,
     limit_clip_by_text_blocks,
+    limit_clip_for_wrapped_side_text,
     refine_clip_x_range,
     snap_clip_edges,
 )
@@ -261,6 +262,7 @@ def extract_tables(
         page = doc[pno]
         page_rect = page.rect
         dict_data = page.get_text("dict")
+        source_caption_panels = embedded_source_caption_panels(page, dict_data) if caption_index is None else []
 
         # 收集该页的文本行和绘图项（用于 Phase A/B）
         text_lines = collect_text_lines(dict_data)
@@ -317,7 +319,7 @@ def extract_tables(
                 text_stripped = text.strip()
 
                 match = TABLE_LINE_RE.match(text_stripped)
-                if not match:
+                if not match or caption_is_in_embedded_source(ln, source_caption_panels):
                     continue
                 if is_caption_reference(text_stripped, blk, TABLE_LINE_RE):
                     continue
@@ -453,6 +455,14 @@ def extract_tables(
                 base_clip = limit_table_clip_to_caption_column(
                     base_clip, caption_bbox, page_rect, text_lines, page_drawings,
                 )
+                base_clip = limit_clip_for_wrapped_side_text(
+                    base_clip,
+                    caption_bbox,
+                    direction,
+                    page_rect,
+                    text_lines,
+                    object_rects=image_rects + direction_vector_rects,
+                )
                 # 通用题注列启发式（"题注窄 ⇒ 内容与题注同栏"）只在没有
                 # 更强证据时才能用，否则会把左置题注的宽表、居中题注的跨栏
                 # 表切半：
@@ -467,6 +477,14 @@ def extract_tables(
                 )
                 table_search_clip = limit_table_clip_to_caption_column(
                     table_search_clip, caption_bbox, page_rect, text_lines, page_drawings,
+                )
+                table_search_clip = limit_clip_for_wrapped_side_text(
+                    table_search_clip,
+                    caption_bbox,
+                    direction,
+                    page_rect,
+                    text_lines,
+                    object_rects=image_rects + direction_vector_rects,
                 )
                 if neighbor_caption_rects:
                     base_clip = limit_clip_by_neighbor_captions(

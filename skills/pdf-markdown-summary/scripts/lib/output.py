@@ -20,9 +20,12 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Set, Tuple
+from uuid import uuid4
 
 # 避免循环导入
 if TYPE_CHECKING:
@@ -360,24 +363,29 @@ def prune_unindexed_images(*, out_dir: str, index_json_path: str,
 # 文件名碰撞处理
 # ============================================================================
 
-def get_unique_path(base_path: str) -> Tuple[str, bool]:
+def get_unique_path(base_path: str, *, reserved: Optional[Set[str]] = None) -> Tuple[str, bool]:
     """
     检查文件路径是否存在，如果存在则追加后缀 _1, _2, ... 直到找到唯一路径。
 
     Args:
         base_path: 基础文件路径
+        reserved: 本轮已规划、尚未落盘的目标路径
 
     Returns:
         (unique_path, had_collision) 元组：
         - unique_path: 唯一的文件路径
         - had_collision: 是否发生了碰撞
     """
-    if not os.path.exists(base_path):
+    reserved_abs = {os.path.abspath(path) for path in (reserved or ())}
+    if not os.path.lexists(base_path) and os.path.abspath(base_path) not in reserved_abs:
         return base_path, False
 
     stem, ext = os.path.splitext(base_path)
     counter = 1
-    while os.path.exists(f"{stem}_{counter}{ext}"):
+    while (
+        os.path.lexists(f"{stem}_{counter}{ext}")
+        or os.path.abspath(f"{stem}_{counter}{ext}") in reserved_abs
+    ):
         counter += 1
     unique_path = f"{stem}_{counter}{ext}"
     logger.warning(
@@ -394,6 +402,78 @@ def get_unique_path(base_path: str) -> Tuple[str, bool]:
 
 # 全局运行 ID（用于关联日志和输出）
 _RUN_ID: Optional[str] = None
+
+
+@contextmanager
+def staged_output_path(path: str) -> Iterator[str]:
+    """在正式目标的同一目录暂存，保留相对路径基准与输出权限。"""
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, exist_ok=True)
+    temporary = os.path.join(parent, f".{os.path.basename(path)}-{uuid4().hex}")
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    try:
+        os.close(fd)
+        if os.path.exists(path):
+            shutil.copymode(path, temporary)
+        yield temporary
+    finally:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            logger.warning("清理暂存文件失败: %s (%s)", temporary, exc)
+
+
+def publish_extraction_files(
+    replacements: List[Tuple[str, str]],
+    new_files: List[Tuple[str, str]],
+) -> None:
+    """安装一轮产物；索引排在最后，失败时还原已安装的正式路径。"""
+    backups: Dict[str, str] = {}
+    installed: List[str] = []
+    try:
+        # 开始替换任何旧文件前保存所有备份；备份与目标同卷。
+        for staged, target in replacements:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            if os.path.exists(target):
+                fd, backup = tempfile.mkstemp(prefix=".pdf-assets-backup-", dir=os.path.dirname(target))
+                os.close(fd)
+                backups[target] = backup
+                shutil.copy2(target, backup)
+                shutil.copymode(target, staged)
+
+        for staged, target in new_files:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            # 独占预留防止并行进程或已有 Markdown 使用的 PNG 被覆盖。
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+            installed.append(target)
+            os.close(fd)
+            os.replace(staged, target)
+
+        for staged, target in replacements:
+            os.replace(staged, target)
+            installed.append(target)
+    except BaseException:
+        for target in reversed(installed):
+            try:
+                backup = backups.get(target)
+                if backup is None:
+                    os.unlink(target)
+                else:
+                    os.replace(backup, target)
+            except OSError as exc:
+                kept = backups.pop(target, None)
+                logger.error("恢复输出失败: %s (%s), 备份: %s", target, exc, kept)
+        raise
+    finally:
+        for backup in backups.values():
+            try:
+                os.unlink(backup)
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                logger.warning("清理输出备份失败: %s (%s)", backup, exc)
 
 
 def get_run_id() -> str:

@@ -94,3 +94,78 @@ def test_experimental_predictions_keep_existing_occurrence_defaults(tmp_path, to
     path.write_text(json.dumps(payload), encoding="utf-8")
 
     assert [pred["occurrence"] for pred in load_preds(path, "demo")] == [1, 4]
+
+
+def _evaluate_formal_index(tmp_path, capsys, items, gt, *, missing_png=()):
+    pred_root = tmp_path / "predictions"
+    index = pred_root / "demo" / "images" / "index.json"
+    _write_case_images(index.parent, [item for item in items if item["file"] not in missing_png])
+    index.write_text(json.dumps({"version": "2.0", "items": items}), encoding="utf-8")
+
+    gt_dir = tmp_path / "gt"
+    gt_path = gt_dir / "demo" / "gt.json"
+    gt_path.parent.mkdir(parents=True)
+    gt_path.write_text(json.dumps({"document_id": "demo", "assets": [
+        {"kind": "table", "ident": "S1", "caption_page": page, "occurrence": occurrence,
+         "content_bboxes": [box], "elements": [{"name": "body", "bbox": box}]}
+        for page, occurrence, box in gt
+    ]}), encoding="utf-8")
+
+    assert main(["--gt-dir", str(gt_dir), "--pred-root", str(pred_root)]) == 0
+    return json.loads(capsys.readouterr().out)["metrics"]
+
+
+def _table_item(page, file, box, *, occurrence=None):
+    item = {"type": "table", "id": "S1", "page": page, "file": file, "final_bbox": box}
+    if occurrence is not None:
+        item["occurrence"] = occurrence
+    return item
+
+
+def test_legacy_formal_index_pairs_correct_later_page_in_gt_subset(tmp_path, capsys) -> None:
+    items = [_table_item(1, "missing.png", _BOX), _table_item(2, "correct.png", _BOX)]
+    metrics = _evaluate_formal_index(tmp_path, capsys, items, [(2, 1, _BOX)],
+                                     missing_png=("missing.png",))
+
+    assert metrics["pairing"]["pairing_accuracy"] == 1.0
+    assert metrics["count_alignment"]["n_pred_exported"] == 1
+    assert metrics["count_alignment"]["n_missing"] == 0
+    assert metrics["count_alignment"]["n_extra"] == 0
+    assert metrics["content_coverage"]["mean"] == 1.0
+
+
+@pytest.mark.parametrize("decoy_first", [True, False])
+def test_legacy_formal_index_does_not_prefer_zero_overlap_duplicate(tmp_path, capsys, decoy_first) -> None:
+    duplicate = _table_item(2, "wrong.png", [200, 20, 300, 70])
+    correct = _table_item(2, "correct.png", _BOX)
+    second_page = [duplicate, correct] if decoy_first else [correct, duplicate]
+    metrics = _evaluate_formal_index(tmp_path, capsys,
+                                     [_table_item(1, "p1.png", _BOX), *second_page],
+                                     [(1, 1, _BOX), (2, 2, _BOX)])
+
+    assert metrics["pairing"]["pairing_accuracy"] == 1.0
+    assert metrics["content_coverage"]["mean"] == 1.0
+    assert metrics["truncation"]["n_truncated"] == 0
+    assert metrics["count_alignment"]["n_extra"] == 1
+
+
+def test_geometry_distinguishes_two_legacy_instances_on_one_page(tmp_path, capsys) -> None:
+    second_box = [200, 20, 300, 70]
+    items = [_table_item(1, "second.png", second_box), _table_item(1, "first.png", _BOX)]
+    metrics = _evaluate_formal_index(tmp_path, capsys, items, [(1, 1, _BOX), (1, 2, second_box)])
+
+    assert metrics["count_alignment"]["n_matched"] == 2
+    assert metrics["content_coverage"]["mean"] == 1.0
+    assert metrics["pairing"]["pairing_accuracy"] == 1.0
+
+
+@pytest.mark.parametrize("explicit", [True, False])
+def test_only_explicit_occurrence_can_match_nonoverlapping_box(tmp_path, capsys, explicit) -> None:
+    item = _table_item(1, "wrong.png", [200, 20, 300, 70], occurrence=1 if explicit else None)
+    metrics = _evaluate_formal_index(tmp_path, capsys, [item], [(1, 1, _BOX)])
+
+    assert metrics["count_alignment"]["n_matched"] == int(explicit)
+    assert metrics["count_alignment"]["n_extra"] == int(not explicit)
+    assert metrics["count_alignment"]["n_missing"] == int(not explicit)
+    assert metrics["truncation"]["n_truncated"] == int(explicit)
+    assert metrics["content_coverage"]["mean"] == (0.0 if explicit else None)

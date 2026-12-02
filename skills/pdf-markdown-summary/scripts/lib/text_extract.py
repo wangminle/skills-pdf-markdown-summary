@@ -378,13 +378,15 @@ def reuse_scan_context(
     validation: Optional[Any] = None,
     gathered: Optional["GatheredText"] = None,
     native_blocks: Optional[List[Dict[str, Any]]] = None,
+    source_hash16: Optional[str] = None,
 ) -> Iterator[None]:
-    """在单次转换进程内临时共享同一 PDF 的预验证、结构化文本与原生块扫描结果。"""
+    """共享同一轮的 PDF 扫描结果和扫描前的源文件指纹。"""
     payload = {
         "pdf_path": os.path.abspath(pdf_path),
         "validation": validation,
         "gathered": gathered,
         "native_blocks": native_blocks,
+        "source_hash16": source_hash16,
     }
     token = _SCAN_CONTEXT.set(payload)
     try:
@@ -1656,6 +1658,282 @@ def _has_explicit_heading_numbering(text: str) -> bool:
     )
 
 
+_SPLIT_SECTION_NUMBER_RE = re.compile(r"(?:\d+(?:\.\d+)*|[A-Z](?:\.\d+)+)\.?")
+_ALGORITHM_HEADING_RE = re.compile(r"^(?:Algorithm\s+|算法\s*)\d+\s*(?:[:：]|$)", re.I)
+_ALGORITHM_PREAMBLE_RE = re.compile(
+    r"^(?:Inputs?|Outputs?|Require|Ensure|Data|Result|Return|Parameters?|Initializ(?:e|ation)|输入|输出|参数)\s*[:：]",
+    re.I,
+)
+
+
+def _has_uppercase_heading_style(text: str, spans: List[Dict[str, Any]], body_font_size: float) -> bool:
+    """无书签时要求大写标题且有粗体、较大字号或小型大写排版证据。"""
+    if len(text) > 100 or not text.isupper() or sum(char.isalpha() for char in text) < 4:
+        return False
+    if text.endswith((".", "。", "!", "！", "?", "？", ";", "；")):
+        return False
+    letter_spans = [span for span in spans if any(char.isalpha() for char in span.get("text", ""))]
+    sizes = [float(span.get("size") or 0) for span in letter_spans]
+    if not sizes:
+        return False
+    largest, smallest = max(sizes), min(sizes)
+    return (
+        all(_span_has_bold_flag(span) for span in letter_spans)
+        or largest >= max(10.5, body_font_size * 1.12)
+        or (
+            largest >= body_font_size * 0.95
+            and largest * 0.72 <= smallest <= largest * 0.89
+            and len({span.get("font") for span in letter_spans}) == 1
+        )
+    )
+
+
+def _split_numbered_headings(
+    blocks: List[Dict[str, Any]],
+    toc_entries: List[Dict[str, Any]],
+    excluded: set[int],
+    body_font_size: float,
+) -> Dict[int, List[Dict[str, Any]]]:
+    """在正文归类前恢复同基线或紧邻下一行、经书签或标题排版确认的章节（支持编号前缀书签与换行标题）。"""
+    full_counts: Counter = Counter()
+    full_levels: Dict[Tuple[int, str], int] = {}
+    stripped_counts: Counter = Counter()
+    stripped_levels: Dict[Tuple[int, str], int] = {}
+    stripped_prefixes: Dict[Tuple[int, str], str] = {}
+
+    for entry in toc_entries:
+        page_no = int(entry["page"])
+        level_val = int(entry["level"])
+        norm_full = _normalize_toc_title(entry["title"])
+        if not norm_full:
+            continue
+        full_key = (page_no, norm_full)
+        full_counts[full_key] += 1
+        full_levels[full_key] = level_val
+        norm_stripped = _strip_heading_prefix(norm_full)
+        if norm_stripped and norm_stripped != norm_full and len(norm_stripped) >= 2:
+            s_key = (page_no, norm_stripped)
+            stripped_counts[s_key] += 1
+            stripped_levels[s_key] = level_val
+            prefix = norm_full[: len(norm_full) - len(norm_stripped)].strip().rstrip(".")
+            stripped_prefixes[s_key] = prefix
+
+    def _lookup_toc_match(page_no: int, number_text: str, candidate_title: str) -> Optional[Tuple[Tuple[int, str], int]]:
+        norm_title = _normalize_toc_title(candidate_title)
+        if not norm_title:
+            return None
+        norm_with_num = _normalize_toc_title(f"{number_text} {candidate_title}")
+        k_with_num = (page_no, norm_with_num)
+        if full_counts.get(k_with_num, 0) == 1:
+            return k_with_num, full_levels[k_with_num]
+        num_clean = number_text.rstrip(".").casefold()
+        if num_clean != number_text.casefold():
+            k_with_clean = (page_no, _normalize_toc_title(f"{num_clean} {candidate_title}"))
+            if full_counts.get(k_with_clean, 0) == 1:
+                return k_with_clean, full_levels[k_with_clean]
+        k_title = (page_no, norm_title)
+        if full_counts.get(k_title, 0) == 1:
+            return k_title, full_levels[k_title]
+        if stripped_counts.get(k_title, 0) == 1:
+            prefix = stripped_prefixes.get(k_title, "")
+            if not prefix or prefix == num_clean:
+                return ("stripped", page_no, norm_title), stripped_levels[k_title]  # type: ignore[return-value]
+        return None
+
+    def _line_max_size(line: Dict[str, Any]) -> float:
+        spans = line.get("spans") or []
+        return max((float(s.get("size") or 0) for s in spans), default=0.0)
+
+    def _can_continue_heading_line(
+        prev_line: Dict[str, Any],
+        next_line: Dict[str, Any],
+        title_size: float,
+    ) -> bool:
+        next_text = plain_text_from_lines([next_line])
+        if not next_text or _SPLIT_SECTION_NUMBER_RE.fullmatch(next_text):
+            return False
+        next_size = _line_max_size(next_line)
+        if title_size <= 0 or abs(next_size - title_size) > max(1.0, title_size * 0.12):
+            return False
+        gap = float(next_line["bbox"][1]) - float(prev_line["bbox"][3])
+        if gap < -title_size * 0.6 or gap > max(6.0, title_size * 0.75):
+            return False
+        return True
+
+    matches: Dict[Any, List[Tuple[int, int, int, int]]] = {}
+    starts_by_block: Dict[int, List[Tuple[int, int, int]]] = {}
+    for index, block in enumerate(blocks):
+        if index in excluded:
+            continue
+        page = int(block["page"])
+        lines = block.get("lines") or []
+        pos = 0
+        while pos < len(lines) - 1:
+            number, title = lines[pos], lines[pos + 1]
+            number_text = plain_text_from_lines([number])
+            if not _SPLIT_SECTION_NUMBER_RE.fullmatch(number_text):
+                pos += 1
+                continue
+            title_text = plain_text_from_lines([title])
+            if not title_text or _SPLIT_SECTION_NUMBER_RE.fullmatch(title_text):
+                pos += 1
+                continue
+            if not number.get("spans") or not title.get("spans"):
+                pos += 1
+                continue
+            number_span, title_span = number["spans"][0], title["spans"][0]
+            number_origin, title_origin = number_span.get("origin"), title_span.get("origin")
+            size = float(number_span.get("size") or 0)
+            if not number_origin or not title_origin or size < body_font_size * 0.85:
+                pos += 1
+                continue
+            delta_y = title_origin[1] - number_origin[1]
+            same_baseline = abs(delta_y) <= max(1.0, size * 0.15)
+            if same_baseline:
+                distance = title["bbox"][0] - number["bbox"][2]
+                if not 2.0 <= distance <= max(18.0, size * 3):
+                    pos += 1
+                    continue
+            elif not (
+                0 < delta_y <= 1.55 * max(size, float(title_span.get("size") or 0))
+                and abs(title["bbox"][0] - number["bbox"][0]) <= max(4.0, size * 0.6)
+            ):
+                pos += 1
+                continue
+
+            title_size = _line_max_size(title)
+            # 先尝试在最多 3 行标题内匹配唯一书签（支持带编号前缀书签与折行长标题）
+            candidate_ends = [pos + 2]
+            cur_end = pos + 2
+            while cur_end < len(lines) and cur_end < pos + 4:
+                if not _can_continue_heading_line(lines[cur_end - 1], lines[cur_end], title_size):
+                    break
+                cur_end += 1
+                candidate_ends.append(cur_end)
+
+            toc_hit: Optional[Tuple[Any, int, int, str]] = None
+            for end in reversed(candidate_ends):
+                joined_title = " ".join(plain_text_from_lines(lines[pos + 1:end]).split())
+                found = _lookup_toc_match(page, number_text, joined_title)
+                if found is not None:
+                    toc_key, toc_level = found
+                    toc_hit = (toc_key, toc_level, end, joined_title)
+                    break
+
+            if toc_hit is not None:
+                toc_key, toc_level, end, full_title = toc_hit
+                if number_text[0].isdigit():
+                    level = infer_heading_level(f"{number_text} {full_title}")
+                else:
+                    level = min(6, max(2, toc_level + 1))
+                matches.setdefault(toc_key, []).append((index, pos, end, level))
+                pos = end
+                continue
+
+            # 无书签时按大写标题排版确认，并向后合并同排版折行续行
+            if number_text.endswith(".") or not _has_uppercase_heading_style(
+                title_text, title["spans"], body_font_size
+            ):
+                pos += 1
+                continue
+            end = pos + 2
+            while end < len(lines) and end < pos + 4:
+                if not _can_continue_heading_line(lines[end - 1], lines[end], title_size):
+                    break
+                cont_line = lines[end]
+                cont_text = plain_text_from_lines([cont_line])
+                if not _has_uppercase_heading_style(cont_text, cont_line["spans"], body_font_size):
+                    break
+                end += 1
+            full_title = " ".join(plain_text_from_lines(lines[pos + 1:end]).split())
+            if number_text[0].isdigit():
+                level = infer_heading_level(f"{number_text} {full_title}")
+            else:
+                level = min(6, number_text.rstrip(".").count(".") + 2)
+            starts_by_block.setdefault(index, []).append((pos, end, level))
+            pos = end
+
+    for entries in matches.values():
+        if len(entries) == 1:
+            index, pos, end, level = entries[0]
+            starts_by_block.setdefault(index, []).append((pos, end, level))
+
+    replacements: Dict[int, List[Dict[str, Any]]] = {}
+    for index, starts in starts_by_block.items():
+        original = blocks[index]
+        lines = original["lines"]
+        fragments = []
+        last = 0
+        for pos, end, level in sorted(starts):
+            if pos < last:
+                continue
+            if last < pos:
+                fragments.append((lines[last:pos], 0))
+            fragments.append((lines[pos:end], level))
+            last = end
+        if last < len(lines):
+            fragments.append((lines[last:], 0))
+
+        replacements[index] = []
+        for fragment, level in fragments:
+            x0, y0, x1, y1 = zip(*(line["bbox"] for line in fragment))
+            replacements[index].append({
+                **original,
+                "bbox": (min(x0), min(y0), max(x1), max(y1)),
+                "lines": fragment,
+                "text": plain_text_from_lines(fragment),
+                "rich_text": rich_text_from_lines(fragment) if not level else "",
+                "split_heading_level": level,
+            })
+    return replacements
+
+
+def _find_numbered_algorithm_blocks(blocks: List[Dict[str, Any]]) -> set[int]:
+    """识别算法题头后的紧邻连号语句，要求独立的小字号行号以区分普通列表（容忍独立 Input/Output 导语块）。"""
+    result: set[int] = set()
+    for index, header in enumerate(blocks):
+        if not _ALGORITHM_HEADING_RE.match(header["text"].split("\n", 1)[0]):
+            continue
+        previous_bottom = header["bbox"][3]
+        rows = []
+        skipped_preamble = 0
+        for next_index in range(index + 1, len(blocks)):
+            block = blocks[next_index]
+            if block["page"] != header["page"]:
+                break
+            spans = [
+                span for line in (block.get("lines") or []) for span in (line.get("spans") or [])
+                if str(span.get("text") or "").strip()
+            ]
+            if not spans:
+                break
+            if len(spans) < 2 or spans[0]["text"].strip() != str(len(rows) + 1):
+                # 算法题头与第 1 行语句之间常有独立的 Input:/Output:/Require:/Ensure: 块
+                first_line_text = (block.get("text") or "").split("\n", 1)[0].strip()
+                blk_size = max(float(span.get("size") or 0) for span in spans)
+                gap = block["bbox"][1] - previous_bottom
+                if (
+                    not rows
+                    and skipped_preamble < 4
+                    and _ALGORITHM_PREAMBLE_RE.match(first_line_text)
+                    and -0.5 * max(8.0, blk_size) <= gap <= 2.5 * max(10.0, blk_size)
+                ):
+                    skipped_preamble += 1
+                    previous_bottom = block["bbox"][3]
+                    continue
+                break
+            code_size = max(float(span.get("size") or 0) for span in spans[1:])
+            marker_size = float(spans[0].get("size") or 0)
+            gap = block["bbox"][1] - previous_bottom
+            if not 0 < marker_size <= code_size * 0.82 or not -0.5 * code_size <= gap <= 2.0 * code_size:
+                break
+            rows.append(next_index)
+            previous_bottom = block["bbox"][3]
+        if len(rows) >= 3:
+            result.update(rows)
+    return result
+
+
 def _apply_toc_fallback(
     paragraphs: List[Any],
     toc_entries: List[Dict[str, Any]],
@@ -2070,6 +2348,12 @@ def gather_structured_text(
         print(f"[DEBUG] Body font size: {body_font_size:.2f}")
 
     contents_entries = _contents_entry_indices(all_blocks)
+    toc_entries = _extract_pdf_toc(doc)
+    algorithm_rows = _find_numbered_algorithm_blocks(all_blocks)
+    heading_parts = _split_numbered_headings(
+        all_blocks, toc_entries, contents_entries | set(table_cells) | edge_removals | algorithm_rows,
+        body_font_size,
+    )
     paragraphs: List[GatheredParagraph] = []
     table_positions: Dict[int, Tuple[float, float]] = {}
     page_split_x: Dict[int, float] = {}
@@ -2087,7 +2371,12 @@ def gather_structured_text(
                 peaks, sample["x0"], sample["widths"], sample["page_width"],
             )
 
-    for index, block in enumerate(all_blocks):
+    blocks_to_gather = (
+        (index, part)
+        for index, block in enumerate(all_blocks)
+        for part in heading_parts.get(index, (block,))
+    )
+    for index, block in blocks_to_gather:
         plain = sanitize_extracted_text(block["text"])
 
         bbox = tuple(block["bbox"])
@@ -2137,12 +2426,17 @@ def gather_structured_text(
             ).strip()
         ) or len(plain.splitlines())
 
-        if index not in contents_entries and looks_like_structural_heading(
-            plain, is_bold=is_bold, font_size=font_size, body_font_size=body_font_size,
-            has_paragraph_spacing=(
-                line_count == 1
-                and _block_has_paragraph_spacing(block, all_blocks, font_size)
-            ),
+        split_level = block.get("split_heading_level", 0)
+        if index in algorithm_rows:
+            para_type = "paragraph"
+        elif split_level or (
+            index not in contents_entries
+            and looks_like_structural_heading(
+                plain, is_bold=is_bold, font_size=font_size, body_font_size=body_font_size,
+                has_paragraph_spacing=(
+                    line_count == 1 and _block_has_paragraph_spacing(block, all_blocks, font_size)
+                ),
+            )
         ):
             para_type = "heading"
         elif _looks_like_caption_block(plain):
@@ -2153,7 +2447,7 @@ def gather_structured_text(
             para_type = "paragraph"
 
         is_heading = para_type == "heading"
-        heading_level = (
+        heading_level = split_level or (
             infer_heading_level(
                 plain, font_size=font_size, typical_font_size=body_font_size
             )
@@ -2192,7 +2486,6 @@ def gather_structured_text(
             table_positions[id(paragraph)] = (cell[1], cell[0])
         paragraphs.append(paragraph)
 
-    toc_entries = _extract_pdf_toc(doc)
     _apply_toc_fallback(paragraphs, toc_entries, body_font_size=body_font_size)
     if is_dual_column:
         page_widths = {

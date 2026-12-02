@@ -209,8 +209,10 @@ class CaptionIndex:
 
     Attributes:
         candidates: 字典，key 为 'figure_1' | 'table_2' 格式
+        right_column_starts: 按 0-based 页号记录有正文证据的右栏起点。
     """
     candidates: Dict[str, List[CaptionCandidate]]  # key: 'figure_1' | 'table_2'
+    right_column_starts: Dict[int, float] = field(default_factory=dict)
 
     def get_candidates(self, kind: str, number: str) -> List[CaptionCandidate]:
         """获取指定编号的所有候选项"""

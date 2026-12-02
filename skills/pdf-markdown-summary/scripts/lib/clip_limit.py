@@ -14,7 +14,7 @@ except ImportError:
 
 from .direction import captions_share_column
 from .models import DrawItem
-from .text_trim import AUTHOR_EMAIL_RE
+from .text_trim import is_author_contact_text
 
 
 def limit_clip_by_text_blocks(
@@ -129,7 +129,7 @@ def limit_clip_by_text_blocks(
         block_type = _block_type(item)
         if not text and not block_type:
             return True
-        if AUTHOR_EMAIL_RE.search(text):
+        if is_author_contact_text(text):
             return True
         if numeric_count >= 2 and width_ratio <= 0.75:
             return False
@@ -300,6 +300,163 @@ def limit_clip_by_neighbor_captions(
         limited = fitz.Rect(x0, limited.y0, x1, limited.y1)
 
     return limited
+
+def limit_clip_for_wrapped_side_text(
+    clip: Any,
+    caption_rect: Any,
+    direction: str,
+    page_rect: Any,
+    text_lines: Optional[List[Tuple[Any, float, str]]] = None,
+    *,
+    object_rects: Optional[List[Any]] = None,
+    gap: float = 4.0,
+    layout_model: Optional[Any] = None,
+    page_num: int = 0,
+) -> Any:
+    """单栏或混排页内，为 wrapfigure / wraptable 收窄横向边界以避开伴随正文。
+
+    当窄题注靠左或靠右，且其对侧在同一纵向带内存在连续多行对齐的伴随正文
+    （且无跨界图形/表格对象穿过间隙）时，先将基础裁剪框横向收敛到正文内缘，
+    防止 Phase A 垂直裁切被另一侧正文误阻挡，或最终截图吞入伴随正文。
+
+    标准双栏页（`layout_model.num_columns >= 2` 且本页存在真实左右双栏文本）
+    由后续 `refine_clip_x_range` 负责按栏收窄，跳过本函数以免提前缩窄 `base_clip`
+    导致 Phase A `trim_clip_head_by_text_v2` 误把单栏富文本图内部文字当作通栏正文裁掉。
+    """
+    if (
+        fitz is None
+        or clip is None
+        or caption_rect is None
+        or page_rect is None
+        or page_rect.width <= 1
+        or not text_lines
+    ):
+        return clip
+
+    if (
+        layout_model is not None
+        and getattr(layout_model, "num_columns", 1) >= 2
+        and _page_has_two_column_text(layout_model, page_num, float(page_rect.width))
+    ):
+        return clip
+
+    page_w = float(page_rect.width)
+    if caption_rect.width >= page_w * 0.50 or clip.width <= caption_rect.width + 20.0:
+        return clip
+
+    page_mid = (page_rect.x0 + page_rect.x1) / 2.0
+    cap_cx = (caption_rect.x0 + caption_rect.x1) / 2.0
+    if caption_rect.x1 < page_rect.x0 + page_w * 0.58 and cap_cx < page_mid - page_w * 0.06:
+        side = "left"
+    elif caption_rect.x0 > page_rect.x0 + page_w * 0.42 and cap_cx > page_mid + page_w * 0.06:
+        side = "right"
+    else:
+        return clip
+
+    if direction == "above":
+        band_y0 = max(float(clip.y0), float(caption_rect.y0) - 220.0)
+        band_y1 = min(float(page_rect.y1), float(caption_rect.y1) + 20.0)
+    elif direction == "below":
+        band_y0 = max(float(page_rect.y0), float(caption_rect.y0) - 20.0)
+        band_y1 = min(float(clip.y1), float(caption_rect.y1) + 220.0)
+    else:
+        return clip
+
+    min_prose_w = page_w * 0.22
+    prose_lines: List[Any] = []
+    for raw_rect, _fs, text in text_lines:
+        if raw_rect is None:
+            continue
+        txt = (text or "").strip()
+        if not txt:
+            continue
+        lr = fitz.Rect(raw_rect)
+        if lr.width < min_prose_w or lr.height <= 0:
+            continue
+        if (lr & caption_rect).get_area() > 0:
+            continue
+        # 跳过显式独立题注行（带冒号/竖线或较短），但不跳过以 "Table 7. The ..." 开头的长正文引用行
+        if re.match(r"^\s*(?:Figure|Fig\.?|Table|Tab\.?|图|表)\s+\S+\s*[:：|]", txt, re.I):
+            continue
+        band_ov = min(lr.y1, band_y1) - max(lr.y0, band_y0)
+        if band_ov < max(2.0, lr.height * 0.5):
+            continue
+        if side == "left":
+            if lr.x0 < caption_rect.x1 + 4.0:
+                continue
+        else:
+            if lr.x1 > caption_rect.x0 - 4.0:
+                continue
+        words = re.findall(r"[A-Za-z0-9\u4e00-\u9fff]+", txt)
+        alpha_words = sum(1 for w in words if re.search(r"[A-Za-z\u4e00-\u9fff]", w))
+        if len(words) < 5 and len(txt) < 12:
+            continue
+        if alpha_words < 4 and len(re.findall(r"[\u4e00-\u9fff]", txt)) < 8:
+            continue
+        prose_lines.append(lr)
+
+    if len(prose_lines) < 3:
+        return clip
+
+    aligned: List[Any] = []
+    if side == "left":
+        for anchor in sorted(float(r.x0) for r in prose_lines):
+            cluster = [r for r in prose_lines if anchor - 2.0 <= float(r.x0) <= anchor + 14.0]
+            if len(cluster) >= 3:
+                aligned = cluster
+                break
+    else:
+        for anchor in sorted((float(r.x1) for r in prose_lines), reverse=True):
+            cluster = [r for r in prose_lines if anchor - 14.0 <= float(r.x1) <= anchor + 2.0]
+            if len(cluster) >= 3:
+                aligned = cluster
+                break
+
+    if len(aligned) < 3:
+        return clip
+    # 至少有 2 行对齐伴随正文实际落入当前裁剪框纵向范围内
+    in_clip_count = sum(
+        1 for r in aligned
+        if min(float(r.y1), float(clip.y1)) - max(float(r.y0), float(clip.y0)) >= max(2.0, float(r.height) * 0.5)
+    )
+    if in_clip_count < 2:
+        return clip
+    prose_y0 = min(float(r.y0) for r in aligned)
+    prose_y1 = max(float(r.y1) for r in aligned)
+    if prose_y1 - prose_y0 < 24.0:
+        return clip
+
+    prose_edge = (
+        min(float(r.x0) for r in aligned)
+        if side == "left"
+        else max(float(r.x1) for r in aligned)
+    )
+
+    # 若有实质图形/横线在伴随正文纵向范围内横跨题注侧与正文侧，则属通栏内容，不收窄
+    for obj in object_rects or []:
+        if obj is None:
+            continue
+        r = fitz.Rect(obj)
+        if r.width <= 0 or r.height <= 0 or r.width >= page_w * 0.90:
+            continue
+        if min(r.y1, prose_y1) - max(r.y0, prose_y0) <= 2.0:
+            continue
+        if side == "left" and r.x0 < caption_rect.x1 - 4.0 and r.x1 > prose_edge + 4.0:
+            return clip
+        if side == "right" and r.x1 > caption_rect.x0 + 4.0 and r.x0 < prose_edge - 4.0:
+            return clip
+
+    if side == "left":
+        new_x1 = min(float(clip.x1), prose_edge - gap)
+        if new_x1 < float(caption_rect.x1) + 2.0 or new_x1 - float(clip.x0) < 40.0:
+            return clip
+        return fitz.Rect(clip.x0, clip.y0, new_x1, clip.y1)
+
+    new_x0 = max(float(clip.x0), prose_edge + gap)
+    if new_x0 > float(caption_rect.x0) - 2.0 or float(clip.x1) - new_x0 < 40.0:
+        return clip
+    return fitz.Rect(new_x0, clip.y0, clip.x1, clip.y1)
+
 
 def _dominant_edge(values: List[float]) -> Optional[float]:
     """一列坐标里出现最多的取值（按 1pt 归并），至少出现 3 次；并列取较小坐标。
@@ -667,17 +824,18 @@ def refine_clip_x_range(
                 x_left = max(x_left, candidate_left)
                 x_right = min(x_right, candidate_right)
 
-    # 确保最小宽度
+    # 确保最小宽度（不得反向扩出传入 clip 已确认的横向边界）
+    effective_min_width = min(min_width, float(clip.width))
     new_width = x_right - x_left
-    if new_width < min_width:
+    if new_width < effective_min_width:
         center_x = (x_left + x_right) / 2
-        x_left = center_x - min_width / 2
-        x_right = center_x + min_width / 2
+        x_left = max(float(clip.x0), center_x - effective_min_width / 2)
+        x_right = min(float(clip.x1), center_x + effective_min_width / 2)
 
     new_clip = fitz.Rect(x_left, clip.y0, x_right, clip.y1)
 
     new_clip = new_clip & page_rect
-    if new_clip.width < min_width or new_clip.height < 40:
+    if new_clip.width < effective_min_width or new_clip.height < 40:
         return clip
 
     return new_clip

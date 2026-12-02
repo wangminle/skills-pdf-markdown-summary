@@ -26,6 +26,8 @@ import logging
 import math
 import os
 import sys
+import tempfile
+from contextlib import ExitStack
 from typing import Any, Dict, List, Optional
 
 # 确保 scripts 目录在 path 中
@@ -42,9 +44,12 @@ from lib.layout_model import should_enable_layout_driven
 from lib.models import AttachmentRecord, DocumentLayoutModel, GatheredText
 from lib.output import (
     _pdf_content_hash16,
+    get_unique_path,
     load_owned_prunable_images,
-    snapshot_prunable_images,
     prune_unindexed_images,
+    publish_extraction_files,
+    snapshot_prunable_images,
+    staged_output_path,
     write_index_json,
     write_manifest,
 )
@@ -350,6 +355,14 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         logger.error(f"无法读取源 PDF: {pdf_path}")
         return 1
 
+    import lib.text_extract as _text_extract
+
+    scan_ctx = _text_extract.get_reusable_scan_context(pdf_path)
+    scan_hash = scan_ctx.get("source_hash16") if scan_ctx is not None else None
+    if scan_hash is not None and scan_hash != source_hash:
+        logger.error(f"共享扫描后源 PDF 已变更: {pdf_path}")
+        return 2
+
     run_id = configure_logging(level=args.log_level, log_file=args.log_file, log_jsonl=args.log_jsonl)
 
     try:
@@ -360,10 +373,6 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         logger.error(f"创建输出目录失败: {e}")
         return 2
 
-    import lib.text_extract as _text_extract
-    from lib.pdf_backend import open_pdf
-
-    scan_ctx = _text_extract.get_reusable_scan_context(pdf_path)
     if scan_ctx is not None and scan_ctx.get("validation") is not None:
         validation = scan_ctx["validation"]
     else:
@@ -372,7 +381,39 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         logger.error(f"PDF validation failed: {validation.errors}")
         return 1
 
-    text_sha256 = _text_extract.write_extracted_plain_text(pdf_path, out_text)
+    try:
+        with ExitStack() as staging:
+            stage_dir = staging.enter_context(tempfile.TemporaryDirectory(prefix=".pdf-assets-", dir=out_dir))
+            staged_text = staging.enter_context(staged_output_path(out_text))
+            staged_gathered = staging.enter_context(staged_output_path(gathered_json))
+            staged_index = staging.enter_context(staged_output_path(index_json))
+            staged_manifest = (
+                staging.enter_context(staged_output_path(manifest_path)) if manifest_path else None
+            )
+            return _extract_and_publish(
+                args, pdf_path, out_dir, out_text, gathered_json, index_json, manifest_path,
+                source_hash, scan_ctx, validation, layout_backend_name, layout_backend_enabled,
+                run_id, preexisting_images, stage_dir, staged_text, staged_gathered,
+                staged_index, staged_manifest,
+            )
+    except OSError as exc:
+        logger.error(f"写入输出文件失败: {exc}")
+        return 2
+
+
+def _extract_and_publish(
+    args, pdf_path, out_dir, out_text, gathered_json, index_json, manifest_path,
+    source_hash, scan_ctx, validation, layout_backend_name, layout_backend_enabled,
+    run_id, preexisting_images, stage_dir, staged_text, staged_gathered,
+    staged_index, staged_manifest,
+) -> int:
+    """在同卷暂存本轮提取，只有完整成功后才发布正式产物。"""
+    import lib.text_extract as _text_extract
+    from lib.pdf_backend import open_pdf
+
+    layout_model_json = os.path.join(stage_dir, "layout_model.json")
+    figure_contexts_json = os.path.join(stage_dir, "figure_contexts.json")
+    text_sha256 = _text_extract.write_extracted_plain_text(pdf_path, staged_text)
     if text_sha256 is None:
         logger.error(f"无法写出纯文本: {out_text}")
         return 2
@@ -396,13 +437,13 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
     gather_debug = args.log_level == "DEBUG"
     if precomputed_gathered is not None:
         gathered_text = precomputed_gathered
-        _text_extract.write_gathered_text_json(gathered_text, gathered_json, debug=gather_debug)
+        _text_extract.write_gathered_text_json(gathered_text, staged_gathered, debug=gather_debug)
     elif shared_blocks is not None:
         gathered_text = gather_structured_text(
-            pdf_path, out_json=gathered_json, debug=gather_debug, native_blocks=shared_blocks,
+            pdf_path, out_json=staged_gathered, debug=gather_debug, native_blocks=shared_blocks,
         )
     else:
-        gathered_text = gather_structured_text(pdf_path, out_json=gathered_json, debug=gather_debug)
+        gathered_text = gather_structured_text(pdf_path, out_json=staged_gathered, debug=gather_debug)
 
     if enable_layout:
         detail_mode = getattr(args, "layout_model_detail", "blocks")
@@ -459,7 +500,7 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         records.extend(
             extract_figures(
                 pdf_path=pdf_path,
-                out_dir=out_dir,
+                out_dir=stage_dir,
                 dpi=args.dpi,
                 clip_height=args.clip_height,
                 margin_x=args.margin_x,
@@ -505,7 +546,7 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         records.extend(
             extract_tables(
                 pdf_path=pdf_path,
-                out_dir=out_dir,
+                out_dir=stage_dir,
                 dpi=args.dpi,
                 table_clip_height=args.table_clip_height,
                 table_margin_x=args.table_margin_x,
@@ -582,7 +623,7 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
                 legacy_table_records=table_records,
                 caption_candidates=caption_candidates,
             )
-            report_path = os.path.join(out_dir, "layout_integration.json")
+            report_path = os.path.join(stage_dir, "layout_integration.json")
             import json as _json
 
             with open(report_path, "w", encoding="utf-8") as f:
@@ -608,7 +649,7 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
             )
             pair_report = pairing_report(pairing_results)
 
-            pair_report_path = os.path.join(out_dir, "layout_pairing.json")
+            pair_report_path = os.path.join(stage_dir, "layout_pairing.json")
             import json as _json2
 
             with open(pair_report_path, "w", encoding="utf-8") as f:
@@ -633,7 +674,7 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
                     records=records,
                     pairing_results=pairing_results,
                     pdf_path=pdf_path,
-                    out_dir=out_dir,
+                    out_dir=stage_dir,
                     dpi=args.dpi,
                     # --no-refine 的排除延续到 A3，否则被用户显式排除的 id
                     # 仍会被 Layout 候选覆盖（评审#3 P2）。
@@ -641,7 +682,7 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
                     render_failures=render_failures,
                 )
 
-                refine_report_path = os.path.join(out_dir, "layout_refinement.json")
+                refine_report_path = os.path.join(stage_dir, "layout_refinement.json")
                 import json as _json3
 
                 with open(refine_report_path, "w", encoding="utf-8") as f:
@@ -671,7 +712,7 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         inventory = finalize_caption_inventory(
             records,
             pdf_path,
-            out_dir,
+            stage_dir,
             dpi=args.dpi,
             # 空集（全部类型都被禁用）是合法输入：传空集跳过全部补裁。
             # 不能写成 `or None`，那会把空集坍缩成 None 反而放开过滤。
@@ -683,57 +724,8 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
     except Exception as e:
         logger.warning("Caption inventory finalize failed: %s", e)
 
-    # 必须在覆盖 index.json 之前读取归属：共用资源目录时，只有上一轮
-    # 属于当前 PDF 的图片才可被 prune；他文档残留一律保留。
-    owned_images = load_owned_prunable_images(index_json, pdf_path)
-
-    try:
-        write_manifest(records, manifest_path)
-        write_index_json(
-            records,
-            index_json,
-            pdf_path=pdf_path,
-            preset=args.preset,
-            run_id=run_id,
-            log_jsonl=args.log_jsonl,
-            layout_model=layout_model,
-            validation=validation,
-            inventory=inventory,
-            text_file=out_text,
-            text_sha256=text_sha256,
-            expected_pdf_hash16=source_hash,
-        )
-    except OSError as e:
-        logger.error(f"写入输出文件失败: {e}")
-        return 2
-
-    if args.prune_images:
-        pruned = prune_unindexed_images(
-            out_dir=out_dir,
-            index_json_path=index_json,
-            preexisting=preexisting_images,
-            owned=owned_images,
-        )
-        if pruned:
-            logger.info(f"Pruned {pruned} unindexed images")
-
-    # run_end 无条件写入：BUG-047 之后回退类事件只在「拒绝」时产生，
-    # 验收门收紧（如 BUG-085 的 not polluted 门控）会让全部资产直接通过，
-    # run.log.jsonl 静默变成 0 字节——「零回退」与「日志系统坏了」无法区分。
-    # 固定写一条带统计的收尾事件，文件永不空，也保留顺带核对数量的能力。
-    figures_n = sum(1 for r in records if str(getattr(r, "kind", "")).lower() == "figure")
-    tables_n = sum(1 for r in records if str(getattr(r, "kind", "")).lower() == "table")
-    log_event(
-        "run_end",
-        pdf=os.path.basename(pdf_path),
-        message="extraction finished",
-        figures=figures_n,
-        tables=tables_n,
-    )
-
     if render_failures:
-        # 渲染/落盘硬失败必须体现为非零退出码；已写出的 index/清单仍然保留，
-        # 供调用方（pdf_to_markdown 的 assets.exit_code / report.status）识别失败。
+        # 渲染或落盘硬失败只记诊断，正式产物保持上一轮的版本。
         log_event(
             "render_failed",
             pdf=os.path.basename(pdf_path),
@@ -747,6 +739,89 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
             "; ".join(f"{f['kind']} {f['id']} p{f['page']}" for f in render_failures),
         )
         return 1
+
+    # 在覆盖 index.json 与规划目标路径之前先读取旧图归属：
+    # 同 PDF 重跑时允许原位原子替换自身旧图，避免每次与旧图碰撞跳变为 *_1.png；
+    # 他文档或外部手工放入的未归属文件仍通过 get_unique_path 避碰保护。
+    owned_images = load_owned_prunable_images(index_json, pdf_path)
+
+    # 先规划最终 PNG 名称，索引与清单只记录正式路径。
+    replacements = [(staged_text, out_text), (staged_gathered, gathered_json)]
+    new_files = []
+    image_targets = {}
+    reserved = {
+        os.path.abspath(path)
+        for path in (out_text, gathered_json, index_json, manifest_path, args.log_file, args.log_jsonl)
+        if path
+    }
+    for root, directories, filenames in os.walk(stage_dir):
+        directories.sort()
+        for name in sorted(filenames):
+            staged = os.path.join(root, name)
+            target = os.path.join(out_dir, os.path.relpath(staged, stage_dir))
+            if root == stage_dir and name.lower().endswith(".png"):
+                target_abs = os.path.abspath(target)
+                if (
+                    target_abs in owned_images
+                    and target_abs not in reserved
+                    and os.path.lexists(target)
+                ):
+                    reserved.add(target_abs)
+                    image_targets[staged] = target
+                    replacements.append((staged, target))
+                else:
+                    target, _ = get_unique_path(target, reserved=reserved)
+                    reserved.add(os.path.abspath(target))
+                    image_targets[staged] = target
+                    new_files.append((staged, target))
+            else:
+                replacements.append((staged, target))
+    for record in records:
+        if record.out_path:
+            record.out_path = image_targets[record.out_path]
+    write_manifest(records, staged_manifest)
+    if staged_manifest is not None:
+        replacements.append((staged_manifest, manifest_path))
+    write_index_json(
+        records,
+        staged_index,
+        pdf_path=pdf_path,
+        preset=args.preset,
+        run_id=run_id,
+        log_jsonl=args.log_jsonl,
+        layout_model=layout_model,
+        validation=validation,
+        inventory=inventory,
+        text_file=out_text,
+        text_sha256=text_sha256,
+        expected_pdf_hash16=source_hash,
+    )
+    replacements.append((staged_index, index_json))
+    publish_extraction_files(replacements, new_files)
+
+    if args.prune_images:
+        pruned = prune_unindexed_images(
+            out_dir=out_dir,
+            index_json_path=index_json,
+            preexisting=preexisting_images,
+            owned=owned_images,
+        )
+        if pruned:
+            logger.info(f"Pruned {pruned} unindexed images")
+
+    # 成功运行无条件写入 run_end：BUG-047 之后回退类事件只在「拒绝」时产生，
+    # 验收门收紧（如 BUG-085 的 not polluted 门控）会让全部资产直接通过，
+    # run.log.jsonl 静默变成 0 字节——「零回退」与「日志系统坏了」无法区分。
+    # 固定写一条带统计的收尾事件，文件永不空，也保留顺带核对数量的能力。
+    figures_n = sum(1 for r in records if str(getattr(r, "kind", "")).lower() == "figure")
+    tables_n = sum(1 for r in records if str(getattr(r, "kind", "")).lower() == "table")
+    log_event(
+        "run_end",
+        pdf=os.path.basename(pdf_path),
+        message="extraction finished",
+        figures=figures_n,
+        tables=tables_n,
+    )
 
     return 0
 

@@ -186,7 +186,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         for item in _index_items(index_data):
             rel = item.get("current_file") or item.get("file") or ""
             if not rel:
-                continue
+                print("Cannot reuse summary assets; asset entry has no image file", file=sys.stderr)
+                return 1
             asset_path = rel if os.path.isabs(rel) else os.path.join(out_dir, rel)
             if not os.path.isfile(asset_path):
                 missing_assets.append(asset_path)

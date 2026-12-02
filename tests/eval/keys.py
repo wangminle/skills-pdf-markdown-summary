@@ -210,17 +210,19 @@ def normalize_prediction(
     }
 
 
-def _candidate_score(gt: Dict[str, Any], pred: Dict[str, Any]) -> Optional[Tuple[int, float]]:
-    """候选配对打分；不允许的配对返回 None。
+_GEOMETRY_FALLBACK = 2
 
-    tier 0：kind+ident+occurrence 相同且页码一致（缺陷②：页码强制校验）。
-    tier 1：同 kind 同页、ident 不同的兜底（按 IoU 排序，供配对器选择）。
-    页码不同的预测一律不可配对（跨页 continued 由 group_id 机制处理，
-    不允许单条 GT 配到异页预测）。
+
+def _candidate_score(
+    gt: Dict[str, Any], pred: Dict[str, Any]
+) -> Optional[Tuple[int, float, bool]]:
+    """按可靠的身份、几何证据和推断编号排名，只比较同类同页资产。
+
+    显式编号一致仍优先，零 IoU 可用于统计完整截断。旧正式索引的推断编号
+    受 GT 标注范围和索引顺序影响：同号且框有重叠即是有效身份候选，先看 IoU，
+    同分再看推断编号。其余有重叠的候选只参与几何匹配，不记为正确身份配对。
     """
-    if gt["kind"] != pred["kind"]:
-        return None
-    if not pred["has_bbox"]:
+    if gt["kind"] != pred["kind"] or not pred["has_bbox"]:
         return None
     if gt["caption_page"] != pred["caption_page"]:
         return None
@@ -229,13 +231,16 @@ def _candidate_score(gt: Dict[str, Any], pred: Dict[str, Any]) -> Optional[Tuple
     inter = intersection_area(gt_boxes, pred_boxes)
     union = union_area(gt_boxes) + union_area(pred_boxes) - inter
     iou = inter / union if union > 0 else 0.0
-    same_id = gt["ident"] == pred["ident"] and gt["occurrence"] == pred["occurrence"]
-    tier = 0 if same_id else 1
-    # tier 1 是同页不同编号的兜底：必须真有重叠才配对。IoU=0 时强行配对会让
-    # 漏检与多检互相抵消（数量对齐虚高、missing/extra 虚低）。
-    if tier == 1 and iou <= 0.0:
+    same_ident = gt["ident"] == pred["ident"]
+    same_occurrence = gt["occurrence"] == pred["occurrence"]
+    inferred = pred.get("occurrence_inferred", False)
+    if same_ident and same_occurrence and not inferred:
+        return (0, -iou, False)
+    if iou <= 0.0:
         return None
-    return (tier, -iou)
+    if same_ident and inferred:
+        return (1, -iou, not same_occurrence)
+    return (_GEOMETRY_FALLBACK, -iou, False)
 
 
 def match_one_to_one(
@@ -246,6 +251,7 @@ def match_one_to_one(
 
     返回：
       matches: {gt_key: pred_index}
+      correct_matches: {gt_key: 是否按可靠身份配对}
       unmatched_gt / unmatched_pred: 索引列表
       duplicate_occupancy: 取消一对一约束时会被多条 GT 同时认领的
         预测框统计（n_groups / n_assets_involved / details）。
@@ -257,16 +263,19 @@ def match_one_to_one(
             s = _candidate_score(gt, pred)
             if s is not None:
                 pairs.append((s, gi, pi))
-    pairs.sort(key=lambda x: (x[0][0], x[0][1]))
+    pairs.sort(key=lambda pair: pair[0])
 
     used_gt, used_pred = set(), set()
     matches: Dict[str, int] = {}
+    correct_matches: Dict[str, bool] = {}
     for s, gi, pi in pairs:
         if gi in used_gt or pi in used_pred:
             continue
         used_gt.add(gi)
         used_pred.add(pi)
-        matches[gt_assets[gi]["key"]] = pi
+        gt_key = gt_assets[gi]["key"]
+        matches[gt_key] = pi
+        correct_matches[gt_key] = s[0] != _GEOMETRY_FALLBACK
 
     # —— 候选重复占用统计（一对一约束取消时的反事实） ——
     # 对每条 GT 求「若无约束它会认领的最佳 pred」，统计被 ≥2 条 GT 认领的框。
@@ -319,6 +328,7 @@ def match_one_to_one(
 
     return {
         "matches": matches,
+        "correct_matches": correct_matches,
         "unmatched_gt": [i for i in range(len(gt_assets)) if i not in used_gt],
         "unmatched_pred": [i for i in range(len(preds)) if i not in used_pred],
         "duplicate_occupancy": duplicate_occupancy,

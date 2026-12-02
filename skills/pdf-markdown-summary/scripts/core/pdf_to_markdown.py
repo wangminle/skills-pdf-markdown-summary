@@ -245,6 +245,7 @@ def _export_layout_only(layout_detail: str, paths: Dict[str, str]) -> Dict[str, 
     上一轮的索引清空并删掉图表（CHK-095/BUG-231）。
     """
     import lib.text_extract as _text_extract
+    from lib.output import _pdf_content_hash16, staged_output_path
 
     asset_dir = paths["asset_dir"]
     layout_json = paths["layout_model_json"]
@@ -255,16 +256,21 @@ def _export_layout_only(layout_detail: str, paths: Dict[str, str]) -> Dict[str, 
     text_layer_dual = bool(getattr(gathered, "is_dual_column", False)) if gathered is not None else None
     try:
         os.makedirs(asset_dir, exist_ok=True)
-        # 与 extract_pdf_assets.main_modular 对 --layout-model-detail 的映射保持一致。
-        _text_extract.extract_text_with_format(
-            paths["pdf_path"],
-            out_json=layout_json,
-            native_blocks=scan_ctx.get("native_blocks"),
-            include_details=layout_detail != "summary",
-            include_units=layout_detail != "summary",
-            full_text_export=layout_detail == "full",
-            text_layer_dual=text_layer_dual,
-        )
+        source_hash = scan_ctx.get("source_hash16")
+        with staged_output_path(layout_json) as staged_layout:
+            # 与资产入口的 --layout-model-detail 映射保持一致。
+            _text_extract.extract_text_with_format(
+                paths["pdf_path"],
+                out_json=staged_layout,
+                native_blocks=scan_ctx.get("native_blocks"),
+                include_details=layout_detail != "summary",
+                include_units=layout_detail != "summary",
+                full_text_export=layout_detail == "full",
+                text_layer_dual=text_layer_dual,
+            )
+            if source_hash is not None and _pdf_content_hash16(paths["pdf_path"]) != source_hash:
+                raise ValueError("源 PDF 在版式导出期间发生变化")
+            os.replace(staged_layout, layout_json)
     except Exception as exc:
         print(f"ERROR: layout model export failed: {exc}", file=sys.stderr)
         return {
@@ -772,6 +778,8 @@ def _persist_embed_status_to_index(asset_result: Dict[str, Any]) -> None:
     旧格式（纯 list）就地更新。文件缺失或结构不符时静默跳过，
     不影响 Markdown 主产物。
     """
+    from lib.output import staged_output_path
+
     index_json = asset_result.get("index_json") or ""
     if not index_json or not os.path.exists(index_json):
         return
@@ -818,8 +826,10 @@ def _persist_embed_status_to_index(asset_result: Dict[str, Any]) -> None:
                 status = status_by_key.get(key_of(entry))
                 if status:
                     entry.update(status)
-        with open(index_json, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        with staged_output_path(index_json) as staged_index:
+            with open(staged_index, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            os.replace(staged_index, index_json)
     except (OSError, ValueError, TypeError) as exc:
         print(f"WARNING: 回写嵌入状态到 index.json 失败（不影响主产物）: {exc}",
               file=sys.stderr)
@@ -855,7 +865,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"PDF not found: {paths['pdf_path']}", file=sys.stderr)
         return 1
 
-    from lib.output import validate_output_targets
+    from lib.output import _pdf_content_hash16, validate_output_targets
 
     assets_enabled = args.images != "off" or args.tables != "off"
     output_targets = [
@@ -907,6 +917,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     import lib.text_extract as _text_extract
     from lib.pdf_backend import open_pdf
 
+    source_hash = _pdf_content_hash16(paths["pdf_path"])
+    if source_hash is None:
+        print(f"[ERROR] 无法读取源 PDF：{paths['pdf_path']}", file=sys.stderr)
+        return 2
+
     validation = _text_extract.pre_validate_pdf(paths["pdf_path"])
     if not validation.is_valid:
         print(f"[ERROR] PDF validation failed: {validation.errors}", file=sys.stderr)
@@ -938,11 +953,27 @@ def main(argv: Optional[List[str]] = None) -> int:
         validation=validation,
         gathered=gathered,
         native_blocks=shared_blocks,
+        source_hash16=source_hash,
     ):
         asset_result = _run_asset_extraction(args, paths)
+    if _pdf_content_hash16(paths["pdf_path"]) != source_hash:
+        print("[ERROR] 源 PDF 在转换期间发生变化，已取消交付转换结果", file=sys.stderr)
+        return 2
+
+    asset_exit = asset_result.get("exit_code")
+    asset_failed = bool(asset_result.get("enabled") and asset_exit)
+    if asset_failed and any(
+        os.path.exists(paths[key]) for key in ("out_md", "blocks_json", "report_json")
+    ):
+        print(f"[ERROR] 资产处理失败（退出码 {asset_exit}），保留已有转换结果", file=sys.stderr)
+        return int(asset_exit)
+
     equation_stats = _preserve_equation_regions(
-        document, asset_result, paths, images_enabled=args.images != "off"
+        document, asset_result, paths, images_enabled=args.images != "off" and not asset_failed
     )
+    if equation_stats["screenshot"] and _pdf_content_hash16(paths["pdf_path"]) != source_hash:
+        print("[ERROR] 源 PDF 在公式保护期间发生变化，已取消交付转换结果", file=sys.stderr)
+        return 2
     placement = _place_assets_in_document(document, asset_result, paths["out_md"])
     if asset_result.get("enabled"):
         _annotate_and_persist_embed_status(asset_result, placement)
@@ -964,8 +995,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"[ERROR] 写入输出文件失败: {exc}", file=sys.stderr)
         return 2
 
-    asset_exit = asset_result.get("exit_code")
-    asset_failed = bool(asset_result.get("enabled") and asset_exit)
     omitted = asset_result.get("omitted") or []
     has_text_content = any(
         getattr(block, "type", None) in ("paragraph", "heading", "list")

@@ -119,6 +119,7 @@ def _restore_index_occurrences(predictions: List[Dict[str, Any]]) -> None:
             while next_number in explicit:
                 next_number += 1
             prediction["occurrence"] = next_number
+            prediction["occurrence_inferred"] = True
             prediction["key"] = asset_key(
                 prediction["document_id"], prediction["kind"], prediction["ident"],
                 prediction["caption_page"], next_number, prediction["group_id"],

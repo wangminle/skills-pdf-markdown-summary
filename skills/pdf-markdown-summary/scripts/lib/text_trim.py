@@ -18,6 +18,28 @@ AUTHOR_EMAIL_RE = re.compile(
 )
 
 
+_AUTHOR_CONTACT_CUE_RE = re.compile(
+    r"\b(?:correspond(?:ing author|ence)|contact the authors?|authors?'? e-?mail|"
+    r"university|department of|institute of|research (?:lab|laboratory|centre|center))\b",
+    re.IGNORECASE,
+)
+
+
+def has_author_contact_cue(text: str) -> bool:
+    """明确的作者联络或隶属用语，可作为附近邮箱行的附加证据。"""
+    return bool(_AUTHOR_CONTACT_CUE_RE.search(text))
+
+
+def is_author_contact_text(text: str) -> bool:
+    """识别带作者联络信息的块或共享域名的作者邮箱合写。"""
+    email = AUTHOR_EMAIL_RE.search(text)
+    if email is None:
+        return False
+    local_part = email.group().split("@", 1)[0]
+    # 同一个 PDF 行可以被栏位裁成尾部片段，右花括号仍保留合写证据。
+    return local_part.endswith("}") or has_author_contact_cue(text[:email.start()])
+
+
 def _looks_like_short_figure_label(text: str) -> bool:
     """Return True for short in-figure labels that should not trim crop edges."""
     txt = text.strip()

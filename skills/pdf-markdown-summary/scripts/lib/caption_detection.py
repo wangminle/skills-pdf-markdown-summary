@@ -434,6 +434,129 @@ def is_likely_caption_context(text: str) -> bool:
 # Caption 候选项查找
 # ============================================================================
 
+_EMBEDDED_SOURCE_PANEL_LABELS = frozenset({
+    "original document",
+    "source document",
+    "input document",
+    "original page",
+    "source page",
+    "input page",
+    "original pdf",
+    "raw document",
+})
+
+
+def embedded_source_caption_panels(
+    page: Union[PDFPage, Any], page_dict: Dict[str, Any],
+) -> List[Tuple["fitz.Rect", float]]:
+    """识别 1×2 / 2×1 / 2×2 等并列比较版面中明示的内嵌原文框及其面板标签字号。"""
+    source_labels = []
+    nearby_labels = []
+    for block in page_dict.get("blocks") or []:
+        if block.get("type") != 0:
+            continue
+        for line in block.get("lines") or []:
+            spans = line.get("spans") or []
+            if not spans or not line.get("bbox"):
+                continue
+            text = " ".join(line_text_skip_superscript(spans).casefold().split())
+            if not text or len(text) > 36 or is_caption_anchor_candidate(text):
+                continue
+            box = create_rect(*line["bbox"])
+            size = max(float(span.get("size") or 0) for span in spans)
+            nearby_labels.append(box)
+            if text in _EMBEDDED_SOURCE_PANEL_LABELS and size > 0:
+                source_labels.append((box, size))
+    if not source_labels:
+        return []
+
+    page_width = float(page_dict.get("width") or 0)
+    page_height = float(page_dict.get("height") or 0)
+    if page_width <= 0 or page_height <= 0:
+        return []
+
+    def marks_top_edge(label, frame) -> bool:
+        tolerance = max(4.0, label.height)
+        return (
+            abs(label.x0 - frame.x0) <= tolerance
+            and label.y0 - tolerance <= frame.y0 <= label.y1 + tolerance
+            and label.width <= 0.8 * frame.width
+        )
+
+    frames = []
+    for drawing in _page_drawings(page):
+        frame = drawing.get("rect")
+        if (
+            frame is None or drawing.get("type") != "s"
+            or not 0.20 * page_width <= frame.width <= 0.50 * page_width
+            or not 0.18 * page_height <= frame.height <= 0.55 * page_height
+        ):
+            continue
+        commands = drawing.get("items") or []
+        rectangular_outline = len(commands) == 1 and commands[0][0] == "re"
+        if len(commands) == 4 and all(command[0] == "l" for command in commands):
+            # 真实样本的外框是一个由四段连接直线组成的闭合路径。
+            rectangular_outline = all(
+                abs(command[1].x - command[2].x) <= 0.5
+                or abs(command[1].y - command[2].y) <= 0.5
+                for command in commands
+            ) and all(
+                command[2].distance_to(commands[(index + 1) % 4][1]) <= 0.5
+                for index, command in enumerate(commands)
+            )
+        if rectangular_outline and any(marks_top_edge(label, frame) for label in nearby_labels):
+            frames.append(frame)
+
+    panels = []
+    for label, size in source_labels:
+        for origin in frames:
+            if not marks_top_edge(label, origin):
+                continue
+            same_size = [
+                frame for frame in frames
+                if abs(frame.width - origin.width) <= 4.0 and abs(frame.height - origin.height) <= 4.0
+            ]
+            right = [
+                frame for frame in same_size
+                if abs(frame.y0 - origin.y0) <= 4.0 and 0 <= frame.x0 - origin.x1 <= 0.15 * origin.width
+            ]
+            left = [
+                frame for frame in same_size
+                if abs(frame.y0 - origin.y0) <= 4.0 and 0 <= origin.x0 - frame.x1 <= 0.15 * origin.width
+            ]
+            below = [
+                frame for frame in same_size
+                if abs(frame.x0 - origin.x0) <= 4.0 and 0 <= frame.y0 - origin.y1 <= 0.15 * origin.height
+            ]
+            above = [
+                frame for frame in same_size
+                if abs(frame.x0 - origin.x0) <= 4.0 and 0 <= origin.y0 - frame.y1 <= 0.15 * origin.height
+            ]
+            has_2x2 = any(
+                abs(opposite.x0 - peer.x0) <= 4.0 and abs(opposite.y0 - lower.y0) <= 4.0
+                for opposite in same_size for peer in right for lower in below
+            )
+            has_side_by_side = bool(right or left)
+            has_stacked = bool(below or above)
+            if has_2x2 or has_side_by_side or has_stacked:
+                panels.append((origin, size))
+    return panels
+
+
+def caption_is_in_embedded_source(
+    line: Dict[str, Any], panels: List[Tuple["fitz.Rect", float]],
+) -> bool:
+    """只排除完全位于已验证原文框内、字号明确缩小的题注首行。"""
+    if not panels or not line.get("bbox"):
+        return False
+    box = create_rect(*line["bbox"])
+    size = max((float(span.get("size") or 0) for span in line.get("spans") or []), default=0.0)
+    return any(
+        0 < size <= 0.85 * label_size and box.y0 >= frame.y0 + label_size and frame.contains(box)
+        for frame, label_size in panels
+    )
+
+
 def find_all_caption_candidates(
     page: "fitz.Page",
     page_num: int,
@@ -464,6 +587,7 @@ def find_all_caption_candidates(
             )
         dict_data = page.get_text("dict")
         page_blocks = dict_data.get("blocks", [])
+        embedded_panels = embedded_source_caption_panels(page, dict_data)
 
         for blk_idx, blk in enumerate(page_blocks):
             if blk.get("type", 0) != 0:  # 只处理文本 block
@@ -478,7 +602,7 @@ def find_all_caption_candidates(
                 text_stripped = text.strip()
 
                 match = pattern.match(text_stripped)
-                if match:
+                if match and not caption_is_in_embedded_source(ln, embedded_panels):
                     # 根据 kind 提取正确的编号
                     if kind == 'figure':
                         number = extract_figure_ident(match)
@@ -793,6 +917,7 @@ def build_caption_index(
         table_pattern = DEFAULT_TABLE_LINE_RE
 
     all_candidates: Dict[str, List["CaptionCandidate"]] = {}
+    right_column_starts: Dict[int, float] = {}
 
     raw_doc = _unwrap_doc(doc)
     if word_forms is None:
@@ -801,6 +926,9 @@ def build_caption_index(
         page = _page_view(doc, pno)
         images = get_page_images(page)
         drawings = get_page_drawings(page)
+        right_start = caption_page_right_column_start(_page_text_dict(page))
+        if right_start is not None:
+            right_column_starts[pno] = right_start
 
         if not skip_figure and figure_pattern is not None:
             figure_cands = find_all_caption_candidates(page, pno, figure_pattern, 'figure', word_forms)
@@ -826,7 +954,7 @@ def build_caption_index(
         for key, cands in sorted(all_candidates.items()):
             print(f"  {key}: {len(cands)} candidates")
 
-    return CaptionIndex(candidates=all_candidates)
+    return CaptionIndex(candidates=all_candidates, right_column_starts=right_column_starts)
 
 
 # ============================================================================
@@ -1016,7 +1144,23 @@ def merge_caption_lines(
 _INLINE_REFERENCE_LEAD_IN_RE = re.compile(r"(?:\b(?:in|from|see|cf\.?)|参见|见|如)\s*$", re.I)
 
 
-def _has_inline_reference_lead_in(block: Dict, line_idx: int) -> bool:
+def caption_page_right_column_start(page_dict: Dict[str, Any]) -> Optional[float]:
+    """复用正文栏位证据，识别可能与左栏并成同一原生块的右栏起点。"""
+    from .text_extract import _column_peaks, _page_line_samples, _page_offers_column_evidence
+
+    page_width = float(page_dict.get("width") or 0.0)
+    if page_width <= 0:
+        return None
+    sample = _page_line_samples(page_dict.get("blocks") or [], page_width).get(0)
+    if not sample or not _page_offers_column_evidence(sample):
+        return None
+    peaks = _column_peaks(sample["x0"], sample["widths"], page_width)
+    return peaks[1] if peaks is not None else None
+
+
+def _has_inline_reference_lead_in(
+    block: Dict, line_idx: int, right_column_start: Optional[float],
+) -> bool:
     """识别同一视觉行中被 PDF 拆开的「见 + 图表编号」正文片段。"""
     lines = block.get("lines") or []
     if not 0 < line_idx < len(lines):
@@ -1033,6 +1177,14 @@ def _has_inline_reference_lead_in(block: Dict, line_idx: int) -> bool:
         return False
     if not 0 <= gap <= max(prev_height, curr_height):
         return False
+    # 窄栏沟两边的独立行也可能被编码在一个块内。右栏起点有本页正文
+    # 支持时，它与左侧片段的近距不构成行内关联证据。
+    if (
+        right_column_start is not None
+        and abs(curr_box[0] - right_column_start) <= 4.0
+        and prev_box[0] < right_column_start - 4.0
+    ):
+        return False
     previous_text = line_text_skip_superscript(previous.get("spans") or [])
     return bool(_INLINE_REFERENCE_LEAD_IN_RE.search(previous_text))
 
@@ -1043,6 +1195,7 @@ def is_caption_reference(
     pattern: "re.Pattern",
     *,
     line_idx: Optional[int] = None,
+    right_column_start: Optional[float] = None,
 ) -> bool:
     """
     判断一个 caption 正则匹配是否更像是正文引用而非真实图注。
@@ -1057,6 +1210,7 @@ def is_caption_reference(
         block: 所在文本块字典
         pattern: caption 正则
         line_idx: 候选首行在原生块中的下标，用于判断同一视觉行的左邻语境
+        right_column_start: 本页右栏起点，有双栏正文证据时才提供。
 
     Returns:
         True 如果更像是正文引用
@@ -1076,7 +1230,7 @@ def is_caption_reference(
 
     # 冒号和竖线是明确的题注分隔符；句点可能是正文引用后的句末标点。
     stripped = text.strip()
-    if line_idx is not None and _has_inline_reference_lead_in(block, line_idx):
+    if line_idx is not None and _has_inline_reference_lead_in(block, line_idx, right_column_start):
         label = _EXPLICIT_CAPTION_PREFIX_RE.match(stripped)
         if not label or not stripped[label.end():].startswith((":", "：", "|")):
             return True

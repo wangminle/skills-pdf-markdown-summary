@@ -66,6 +66,37 @@ def collect_draw_items(page: "fitz.Page") -> List[DrawItem]:
         return []
 
     out: List[DrawItem] = []
+    page_rect = getattr(page, "rect", None)
+    page_area = (
+        max(1.0, float(page_rect.width) * float(page_rect.height))
+        if page_rect is not None
+        else 0.0
+    )
+    prose_line_rects: Optional[List["fitz.Rect"]] = None
+
+    def _get_prose_line_rects() -> Optional[List["fitz.Rect"]]:
+        nonlocal prose_line_rects
+        if prose_line_rects is not None:
+            return prose_line_rects
+        get_text = getattr(page, "get_text", None)
+        if not callable(get_text) or page_rect is None:
+            return None
+        try:
+            page_dict = get_text("dict")
+        except Exception:
+            return None
+        min_w = float(page_rect.width) * 0.35
+        rects: List["fitz.Rect"] = []
+        for lr, _fs, txt in collect_text_lines(page_dict):
+            if lr.width < min_w or lr.height <= 0:
+                continue
+            words = re.findall(r"[A-Za-z0-9\u4e00-\u9fff]+", txt or "")
+            alpha_words = sum(1 for w in words if re.search(r"[A-Za-z\u4e00-\u9fff]", w))
+            if (len(words) >= 5 and alpha_words >= 4) or len(re.findall(r"[\u4e00-\u9fff]", txt or "")) >= 8:
+                rects.append(lr)
+        prose_line_rects = rects
+        return prose_line_rects
+
     try:
         for dr in page.get_drawings():
             r = dr.get("rect")
@@ -90,6 +121,49 @@ def collect_draw_items(page: "fitz.Page") -> List[DrawItem]:
                 rect = fitz.Rect(*r)
             if rect.width <= 0 or rect.height <= 0:
                 continue
+            # 跳过覆盖整页或压在多行正文段落上的纯白无描边背景画布矩形（例如导出插图自带的
+            # 整页白底画布），同时保留仅覆盖插图本身、未压在正文上的白色图表画布（如 LayoutLM p3）。
+            if (
+                page_rect is not None
+                and dr.get("type") == "f"
+                and dr.get("color") is None
+            ):
+                fill = dr.get("fill")
+                if (
+                    isinstance(fill, (tuple, list))
+                    and len(fill) >= 1
+                    and all(float(c) >= 0.99 for c in fill)
+                ):
+                    raw_area = float(rect.width) * float(rect.height)
+                    inter = rect & page_rect
+                    inter_area = (
+                        float(inter.width) * float(inter.height)
+                        if not inter.is_empty
+                        else 0.0
+                    )
+                    overflows_page = (
+                        rect.x0 < page_rect.x0 - 10.0
+                        or rect.x1 > page_rect.x1 + 10.0
+                        or rect.y0 < page_rect.y0 - 10.0
+                        or rect.y1 > page_rect.y1 + 10.0
+                    )
+                    if inter_area >= 0.85 * page_area:
+                        continue
+                    if raw_area >= 0.50 * page_area or (overflows_page and raw_area >= 0.15 * page_area):
+                        prose_rects = _get_prose_line_rects()
+                        if prose_rects is None:
+                            if raw_area >= 0.75 * page_area:
+                                continue
+                        else:
+                            covered_prose = sum(
+                                1
+                                for lr in prose_rects
+                                if not (lr & inter).is_empty
+                                and (lr & inter).width >= 15.0
+                                and (lr & inter).height >= 0.5 * lr.height
+                            )
+                            if covered_prose >= 2:
+                                continue
             ar = rect.width / max(1e-6, rect.height)
             if ar >= 8.0:
                 orient = 'H'

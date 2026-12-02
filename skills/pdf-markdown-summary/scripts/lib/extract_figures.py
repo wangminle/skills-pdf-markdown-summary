@@ -33,7 +33,7 @@ from .idents import FIGURE_LINE_RE, build_output_basename, extract_figure_ident,
 from .caption_detection import (
     build_caption_index, select_best_caption, find_all_caption_candidates,
     merge_caption_lines, is_caption_reference, is_likely_reference_context,
-    collect_caption_word_forms,
+    collect_caption_word_forms, embedded_source_caption_panels, caption_is_in_embedded_source,
 )
 from .assess import (
     AssessmentInput,
@@ -53,6 +53,7 @@ from .acceptance import (
 from .clip_limit import (
     limit_clip_by_neighbor_captions,
     limit_clip_by_text_blocks,
+    limit_clip_for_wrapped_side_text,
     refine_clip_x_range,
     snap_clip_edges,
     snap_clip_to_contained_text_lines,
@@ -64,6 +65,7 @@ from .figure_post import (
     pad_figure_clip_near_caption,
     recover_clip_label_columns_without_objects,
     trim_far_side_noise_before_content,
+    trim_figure_top_equation_number_fragment,
 )
 from .object_refine import merge_rects, refine_clip_by_objects
 from .pixel_detect import (
@@ -274,6 +276,7 @@ def extract_figures(
         page = doc[pno]
         page_rect = page.rect
         dict_data = page.get_text("dict")
+        source_caption_panels = embedded_source_caption_panels(page, dict_data) if caption_index is None else []
 
         # 收集该页的文本行和绘图项（用于 Phase A/B）
         text_lines = collect_text_lines(dict_data)
@@ -305,7 +308,7 @@ def extract_figures(
                 text_stripped = text.strip()
 
                 match = FIGURE_LINE_RE.match(text_stripped)
-                if not match:
+                if not match or caption_is_in_embedded_source(ln, source_caption_panels):
                     continue
                 if is_caption_reference(text_stripped, blk, FIGURE_LINE_RE):
                     continue
@@ -448,6 +451,16 @@ def extract_figures(
                     y_bottom = min(page_rect.y1, y_top + clip_height)
 
                 base_clip = create_rect(x_left, y_top, x_right, y_bottom)
+                base_clip = limit_clip_for_wrapped_side_text(
+                    base_clip,
+                    caption_bbox,
+                    direction,
+                    page_rect,
+                    text_lines,
+                    object_rects=image_rects + vector_rects,
+                    layout_model=layout_model,
+                    page_num=pno,
+                )
                 if caption_index is not None:
                     base_clip = limit_clip_by_neighbor_captions(
                         base_clip,
@@ -867,6 +880,11 @@ def extract_figures(
                                 message=pollution_reason,
                                 reason=pollution_reason,
                             )
+
+                if direction == "above" and refine_safe and ident not in no_refine_set:
+                    final_clip = trim_figure_top_equation_number_fragment(
+                        final_clip, text_lines, image_rects + vector_rects,
+                    )
 
                 # ================================================================
                 # Debug 可视化（如果启用）

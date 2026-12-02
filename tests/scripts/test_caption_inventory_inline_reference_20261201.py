@@ -87,3 +87,41 @@ def test_inventory_keeps_genuine_caption_with_nearby_body(caption: str, same_bas
             page.insert_text((72, 100), caption, fontname=FONT, fontsize=10)
         items = expected_captions_from_page_text(doc)
     assert [(item.ident, item.text) for item in items] == [("7", caption)]
+
+
+@pytest.mark.parametrize("gap", [9, 12])
+def test_inventory_keeps_period_caption_across_narrow_gutter(tmp_path: Path, gap: float) -> None:
+    pdf_path = tmp_path / "two-columns.pdf"
+    with fitz.open() as doc:
+        page = doc.new_page(width=612, height=792)
+        for index in range(4):
+            page.insert_text((60, 65 + 13 * index), "This is the left-column body of the document.", fontsize=10)
+            page.insert_text((311, 65 + 13 * index), "This is the right column before the chart.", fontsize=10)
+        body = "To compare the classifier metrics, we include the test data in"
+        caption = "Figure 1. Proposed classifier with multiple features."
+        body_x = 311 - gap - fitz.get_text_length(body, fontsize=10)
+        page.insert_text((body_x, 152), body, fontsize=10)
+        page.insert_text((311, 152), caption, fontsize=10)
+        page.draw_rect(fitz.Rect(315, 174, 545, 294), fill=(0.2, 0.5, 0.7))
+        for index in range(11):
+            page.insert_text((60, 165 + 13 * index), "Appendix A. It is followed by more on the left.", fontsize=10)
+        for index in range(6):
+            page.insert_text((311, 320 + 13 * index), "This is the right column after the chart.", fontsize=10)
+
+        # PyMuPDF 确实把两列的文字并在一个原生块里，否则未覆盖 BUG-289。
+        assert any(
+            ["".join(span["text"] for span in line["spans"]) for line in block.get("lines", [])][:2]
+            == [body, caption]
+            for block in page.get_text("dict")["blocks"]
+        )
+        doc.save(pdf_path)
+
+    out = tmp_path / "images"
+    assert extract_main([
+        "--pdf", str(pdf_path), "--out-dir", str(out),
+        "--out-text", str(tmp_path / "text" / "paper.txt"), "--preset", "robust",
+    ]) == 0
+    index = json.loads((out / "index.json").read_text(encoding="utf-8"))
+    assert [(item["id"], item["status"]) for item in index["items"]] == [("1", "accepted")]
+    assert index["inventory"]["expected"] == 1
+    assert index["inventory"]["unexpected_count"] == 0

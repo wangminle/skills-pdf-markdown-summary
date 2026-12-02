@@ -86,7 +86,7 @@ def test_summary_preparation_fails_when_text_cannot_be_written(
     capsys.readouterr()
 
     def fail_open(path, mode="r", *args, **kwargs):
-        if Path(path) == text and mode == "wb":
+        if text.name in Path(path).name and mode == "wb":
             raise PermissionError("simulated write failure")
         return open(path, mode, *args, **kwargs)
 

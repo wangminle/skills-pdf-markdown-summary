@@ -10,6 +10,7 @@ import argparse
 import os
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -18,6 +19,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 import fitz
+import pytest
 
 from core import extract_pdf_assets as extract_pdf_assets_module
 from core.pdf_to_markdown import _filter_assets_by_mode, _resolve_outputs, _run_asset_extraction, main
@@ -153,6 +155,129 @@ def test_asset_extraction_failure_propagates_exit_code() -> None:
         assert report["status"] != "ready", (
             f"提取失败时报告顶层 status 不应为 ready，实际 {report.get('status')!r}"
         )
+
+
+@pytest.mark.parametrize("has_previous_run", [False, True])
+def test_process_rejects_pdf_replacement_between_text_and_assets(
+    tmp_path, monkeypatch, capsys, has_previous_run,
+):
+    from core.process_pdf import main as process_main
+    from lib import text_extract
+
+    source = tmp_path / "paper.pdf"
+    replacement = tmp_path / "replacement.pdf"
+    for path, topic in ((source, "Astronomy"), (replacement, "Irrigation")):
+        with fitz.open() as pdf:
+            page = pdf.new_page()
+            page.insert_text((60, 120), f"The article studies {topic} as the main research topic.")
+            page.draw_rect(fitz.Rect(75, 175, 455, 325), fill=(0.3, 0.4, 0.5))
+            page.draw_line((75, 175), (455, 325), color=(1, 0, 0), width=2)
+            page.insert_text((70, 350), f"Figure 1: Analysis of {topic}.")
+            pdf.save(path, no_new_id=True)
+
+    out_dir = tmp_path / "out"
+    argv = ["--pdf", str(source), "--out", str(out_dir / "paper.md")]
+    if has_previous_run:
+        assert process_main(argv) == 0
+        capsys.readouterr()
+    artifact_paths = [
+        "paper.md", "images/index.json", "text/paper.txt",
+        "text/markdown_blocks.json", "text/conversion_report.json",
+    ]
+    if has_previous_run:
+        figures = list(out_dir.glob("images/Figure_*.png"))
+        assert len(figures) == 1
+        artifact_paths.append(figures[0].relative_to(out_dir).as_posix())
+        before = {name: (out_dir / name).read_bytes() for name in artifact_paths}
+    original = text_extract.reuse_scan_context
+
+    @contextmanager
+    def replace_pdf(*args, **kwargs):
+        replacement.replace(source)
+        with original(*args, **kwargs):
+            yield
+
+    monkeypatch.setattr(text_extract, "reuse_scan_context", replace_pdf)
+    assert process_main(argv) != 0
+    output = capsys.readouterr()
+    assert "Summary assets prepared" not in output.out
+    assert "源 PDF" in output.err
+    for name in artifact_paths:
+        path = out_dir / name
+        if has_previous_run:
+            assert path.read_bytes() == before[name]
+        else:
+            assert not path.exists()
+    assert len(list(out_dir.glob("images/Figure_*.png"))) == int(has_previous_run)
+
+
+def test_failed_asset_rerun_preserves_markdown_and_reports(tmp_path, monkeypatch):
+    source = tmp_path / "paper.pdf"
+    _make_text_pdf(source)
+    argv = ["--pdf", str(source)]
+    assert main(argv) == 0
+    published = [
+        tmp_path / "paper.md", tmp_path / "text/markdown_blocks.json",
+        tmp_path / "text/conversion_report.json",
+    ]
+    previous = [path.read_bytes() for path in published]
+
+    monkeypatch.setattr(extract_pdf_assets_module, "main", lambda _argv: 3)
+    assert main(argv) == 3
+    assert [path.read_bytes() for path in published] == previous
+
+
+def test_layout_only_rejects_source_replaced_during_export(tmp_path, monkeypatch):
+    from lib import text_extract
+
+    source = tmp_path / "paper.pdf"
+    replacement = tmp_path / "replacement.pdf"
+    _make_text_pdf(source)
+    with fitz.open() as pdf:
+        page = pdf.new_page()
+        page.insert_text((48, 72), "Replacement source for layout export.")
+        pdf.save(replacement)
+
+    argv = [
+        "--pdf", str(source), "--images", "off", "--tables", "off",
+        "--layout-model-detail", "summary",
+    ]
+    assert main(argv) == 0
+    layout = tmp_path / "images/layout_model.json"
+    markdown = tmp_path / "paper.md"
+    previous = (layout.read_bytes(), markdown.read_bytes())
+    export = text_extract.extract_text_with_format
+
+    def replace_before_export(*args, **kwargs):
+        replacement.replace(source)
+        return export(*args, **kwargs)
+
+    monkeypatch.setattr(text_extract, "extract_text_with_format", replace_before_export)
+    assert main(argv) != 0
+    assert (layout.read_bytes(), markdown.read_bytes()) == previous
+
+
+def test_failed_embed_status_write_preserves_index(tmp_path, monkeypatch):
+    from core import pdf_to_markdown
+
+    index = tmp_path / "index.json"
+    original = b'{"items": [{"type": "figure", "id": "1", "page": 1, "file": "figure.png"}]}'
+    index.write_bytes(original)
+
+    def fail_after_partial_write(_data, output, **_kwargs):
+        output.write('{"items": [')
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(pdf_to_markdown.json, "dump", fail_after_partial_write)
+    pdf_to_markdown._persist_embed_status_to_index({
+        "index_json": str(index),
+        "items": [{
+            "type": "figure", "id": "1", "page": 1, "file": "figure.png",
+            "referenced_in_markdown": True, "embed_mode": "inline",
+        }],
+    })
+    assert index.read_bytes() == original
+    assert list(tmp_path.iterdir()) == [index]
 
 
 def test_extract_parser_accepts_no_figures() -> None:
