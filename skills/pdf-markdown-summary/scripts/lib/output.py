@@ -426,6 +426,8 @@ def write_index_json(
     extractor_version: str = "2.0.0",
     inventory: Optional[Dict[str, Any]] = None,
     text_file: Optional[str] = None,
+    text_sha256: Optional[str] = None,
+    expected_pdf_hash16: Optional[str] = None,
 ) -> Optional[str]:
     """
     写入扩展版 index.json，包含元数据便于复现和诊断。
@@ -448,6 +450,9 @@ def write_index_json(
         validation: PDF 验证结果
         qc_issues: 质量问题列表
         extractor_version: 提取器版本
+        text_file: 本轮成功写出的纯文本路径
+        text_sha256: 本轮纯文本 UTF-8 内容的完整 SHA-256 十六进制值
+        expected_pdf_hash16: 抽取前的 PDF 短哈希，写索引时源文件须保持一致
 
     Returns:
         写入的文件路径
@@ -455,17 +460,16 @@ def write_index_json(
     base_dir = os.path.dirname(os.path.abspath(index_path))
     os.makedirs(base_dir, exist_ok=True)
 
-    # 计算 PDF 文件哈希（用于可复现性验证）
-    pdf_hash = ""
+    pdf_hash16 = _pdf_content_hash16(pdf_path) if pdf_path else None
+    if expected_pdf_hash16 is not None and pdf_hash16 != expected_pdf_hash16:
+        raise OSError(f"提取期间源 PDF 已变更或无法读取，索引未写入: {pdf_path}")
+
+    pdf_hash = f"sha256:{pdf_hash16}" if pdf_hash16 else ""
     pdf_pages = 0
     if pdf_path and os.path.exists(pdf_path):
         try:
-            with open(pdf_path, 'rb') as f:
-                # 分块读取，避免一次性把整个 PDF 读入内存
-                hasher = hashlib.sha256()
-                for chunk in iter(lambda: f.read(1024 * 1024), b""):
-                    hasher.update(chunk)
-                pdf_hash = f"sha256:{hasher.hexdigest()[:16]}"
+            if pdf_hash16 is None:
+                raise OSError(f"无法读取源 PDF: {pdf_path}")
             # 延迟导入以避免循环依赖
             from .pdf_backend import open_pdf
             with open_pdf(pdf_path) as doc:
@@ -533,8 +537,6 @@ def write_index_json(
         "meta": {
             "pdf": os.path.basename(pdf_path) if pdf_path else "",
             "pdf_hash": pdf_hash,
-            # 摘要复用（summarize_pdf --reuse-existing）据此确认纯文本与索引同源，
-            # 防止把另一份文档的文本当成当前 PDF 的产物（BUG-243）。
             "text_file": os.path.basename(text_file) if text_file else "",
             "pages": pdf_pages,
             "extracted_at": datetime.now().isoformat(),
@@ -550,6 +552,9 @@ def write_index_json(
         "figures": figures_list,
         "tables": tables_list,
     }
+
+    if text_sha256 is not None:
+        output["meta"]["text_sha256"] = text_sha256
 
     # 添加版式信息（如果有）
     if layout_model is not None:

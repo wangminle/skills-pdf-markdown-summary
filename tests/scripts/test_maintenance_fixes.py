@@ -178,7 +178,7 @@ def test_summarize_reuse_does_not_extract_again() -> None:
             },
             "items": [],
         }), encoding="utf-8")
-        text_path.write_text("prepared text", encoding="utf-8")
+        text_path.write_text("", encoding="utf-8")  # PDF 夹具只有一个空白页
 
         original_main = extract_pdf_assets.main
         extract_pdf_assets.main = lambda argv: (_ for _ in ()).throw(

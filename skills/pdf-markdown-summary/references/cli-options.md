@@ -41,7 +41,7 @@ The high-level shims live in `scripts/` and load their implementation from `scri
 | `--allow-continued` | flag | off | Allow repeated-caption continuation items; matching captionless table pages are recovered automatically |
 | `--out-dir` | str | `<pdf-dir>/images` | Image output directory |
 | `--text-path` | str | none | Prepared plain-text path (used by reuse mode) |
-| `--reuse-existing` | flag | off | Reuse an existing `index.json` + text file instead of extracting again (`process_pdf` sets this automatically). The index must belong to the current PDF: it records the source PDF name and a `sha256:` content hash, and reuse is refused with exit 1 when either mismatches (another PDF in the same default `images/` dir, or a same-named PDF whose content changed). `--text-path` must be a regular file distinct from the source PDF; missing images, unreadable text, or text that does not belong to this PDF also fail with exit 1 |
+| `--reuse-existing` | flag | off | Reuse an existing `index.json` + text file instead of extracting again (`process_pdf` sets this automatically). Checks the source PDF name and content hash, the indexed image files, and the full SHA-256 of the UTF-8 text with normalized line endings. When a legacy index has no text hash, compares the previously extracted text with a fresh full-text extraction of the source PDF. Missing assets, unreadable files, or mismatches return exit 1 |
 | `--layout-model-detail` | enum | none | Forwarded to asset extraction when not reusing: `summary` / `blocks` / `full`. When omitted, extraction uses `blocks` |
 | `--layout-backend` | enum | none | Optional semantic layout backend forwarded to asset extraction: `off` / `pymupdf4llm`. When omitted, follows `PDF_SUMMARY_LAYOUT_BACKEND` |
 
@@ -60,7 +60,7 @@ The high-level shims live in `scripts/` and load their implementation from `scri
 | `--layout-model-detail` | enum | none | Forward the selected `summary` / `blocks` / `full` layout detail level to `pdf_to_markdown`. When omitted, asset extraction still writes `layout_model.json` at `blocks` |
 | `--layout-backend` | enum | none | Optional semantic layout backend forwarded to `pdf_to_markdown`: `off` / `pymupdf4llm`. When omitted, follows `PDF_SUMMARY_LAYOUT_BACKEND` |
 
-`process_pdf` computes asset/text paths that match `pdf_to_markdown`, then invokes `summarize_pdf` with `--reuse-existing` so the PDF is parsed only once.
+`process_pdf` computes asset/text paths that match `pdf_to_markdown`, then invokes `summarize_pdf` with `--reuse-existing` so the summary stage reuses the prepared assets.
 
 ## extract_pdf_assets
 

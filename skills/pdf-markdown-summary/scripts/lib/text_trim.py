@@ -13,6 +13,11 @@ except ImportError:
     fitz = None  # type: ignore
 
 
+AUTHOR_EMAIL_RE = re.compile(
+    r"(?<![\w@])(?:\{[^{}]+\}|[\w.!%+}'-]+)@(?:[\w-]+\.)+[A-Za-z]{2,}(?![\w-])"
+)
+
+
 def _looks_like_short_figure_label(text: str) -> bool:
     """Return True for short in-figure labels that should not trim crop edges."""
     txt = text.strip()

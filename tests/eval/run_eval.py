@@ -26,13 +26,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from keys import BBox, normalize_gt_asset, normalize_prediction  # noqa: E402
+from keys import BBox, asset_key, normalize_gt_asset, normalize_prediction  # noqa: E402
 from metrics import aggregate, evaluate_document  # noqa: E402
 
 
@@ -88,15 +89,41 @@ def load_preds(path: Path, doc_id: str) -> List[Dict[str, Any]]:
     """加载预测文件。兼容三种顶层键：正式 index.json 的 `items`、
     实验 legacy 的 `predictions`、以及 `attachments`；顶层为数组也接受。
 
-    BUG-244：正式索引的 `file` 按 index.json 所在目录解析，PNG 不存在即视为
-    未导出（has_bbox=False），不再把缺图条目算成有效结果。
+    正式索引根据实际 PNG 判断是否导出，并按页序恢复旧索引缺失的 occurrence。
     """
     data = json.loads(path.read_text(encoding="utf-8"))
+    formal_items = data.get("items") if isinstance(data, dict) else None
     if isinstance(data, dict):
-        items = data.get("items") or data.get("predictions") or data.get("attachments") or []
+        items = formal_items or data.get("predictions") or data.get("attachments") or []
     else:
         items = data
-    return [normalize_prediction(doc_id, p, base_dir=path.parent) for p in items]
+    predictions = [normalize_prediction(doc_id, item, base_dir=path.parent) for item in items]
+    if formal_items:
+        _restore_index_occurrences(predictions)
+    return predictions
+
+
+def _restore_index_occurrences(predictions: List[Dict[str, Any]]) -> None:
+    """用正式索引的页序补齐缺号。同页保留原顺序，显式编号预留并保留。"""
+    groups = defaultdict(list)
+    for prediction in predictions:
+        groups[prediction["kind"], prediction["ident"]].append(prediction)
+
+    for group in groups.values():
+        explicit = {p["occurrence"] for p in group if p["raw"].get("occurrence")}
+        next_number = 1
+        for prediction in sorted(group, key=lambda p: p["caption_page"]):
+            if prediction["raw"].get("occurrence"):
+                next_number = max(next_number, prediction["occurrence"] + 1)
+                continue
+            while next_number in explicit:
+                next_number += 1
+            prediction["occurrence"] = next_number
+            prediction["key"] = asset_key(
+                prediction["document_id"], prediction["kind"], prediction["ident"],
+                prediction["caption_page"], next_number, prediction["group_id"],
+            )
+            next_number += 1
 
 
 def make_lines_provider(pdf_root: Path) -> "callable":

@@ -17,6 +17,7 @@ Commit 10: 文本提取
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -803,36 +804,35 @@ def collect_structure_warnings(paragraphs: List[Any], *, is_dual_column: bool) -
 # PDF 文本提取
 # ============================================================================
 
-def try_extract_text(pdf_path: str, out_text: Optional[str]) -> Optional[str]:
-    """
-    尝试提取 PDF 的纯文本内容。
+def extract_plain_text(pdf_path: str) -> str:
+    """按页提取全文并清理控制字符，统一为 LF 换行。"""
+    with open_pdf(pdf_path) as doc:
+        text_parts = [sanitize_extracted_text(page.get_text("text")) for page in doc]
+    return "\n\n".join(text_parts).replace("\r\n", "\n").replace("\r", "\n")
 
-    Args:
-        pdf_path: PDF 文件路径
-        out_text: 输出文本文件路径（可选）
 
-    Returns:
-        输出文件路径，如果提取失败则返回 None
-    """
+def write_extracted_plain_text(pdf_path: str, out_text: Optional[str]) -> Optional[str]:
+    """写出纯文本并返回本轮写入内容的 SHA-256，失败时返回 None。"""
     try:
-        text_parts = []
-        with open_pdf(pdf_path) as doc:
-            for page in doc:
-                text_parts.append(sanitize_extracted_text(page.get_text("text")))
-        full_text = sanitize_extracted_text("\n\n".join(text_parts))
-
-        if out_text:
-            out_dir = os.path.dirname(out_text)
-            if out_dir:
-                os.makedirs(out_dir, exist_ok=True)
-            with open(out_text, "w", encoding="utf-8") as f:
-                f.write(full_text)
-            logger.info(f"Wrote text: {out_text} ({len(full_text)} chars)")
-            return out_text
-        return None
+        full_text = extract_plain_text(pdf_path)
+        if not out_text:
+            return None
+        out_dir = os.path.dirname(out_text)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+        encoded_text = full_text.encode("utf-8")
+        with open(out_text, "wb") as f:
+            f.write(encoded_text)
+        logger.info(f"Wrote text: {out_text} ({len(full_text)} chars)")
+        return hashlib.sha256(encoded_text).hexdigest()
     except Exception as e:
         logger.warning(f"Text extraction failed: {e}")
         return None
+
+
+def try_extract_text(pdf_path: str, out_text: Optional[str]) -> Optional[str]:
+    """尝试提取纯文本，成功时返回输出路径。"""
+    return out_text if write_extracted_plain_text(pdf_path, out_text) is not None else None
 
 
 # ============================================================================

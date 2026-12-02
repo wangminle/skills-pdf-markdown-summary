@@ -3,7 +3,7 @@
 > 一个用于 PDF 转 Markdown、图表导出和论文带图摘要生成的 Codex Skill。
 > A Codex Skill for PDF-to-Markdown conversion, figure/table asset extraction, and figure-aware PDF summaries.
 >
-> 当前版本 / Current version: **0.6.16**
+> 当前版本 / Current version: **0.6.17**
 
 ---
 
@@ -192,7 +192,7 @@ python3 "skills/pdf-markdown-summary/scripts/process_pdf.py" \
 - 冻结 Holdout 集：7 份外部文档（等宽与不等宽双栏会议论文、带书签的单栏论文与 Word 报告），清单与重建脚本在 `tests/eval/`。
 - `--prune-images` 安全化：仅清理运行前已存在且未被修改、未被当前索引引用的 PNG。
 - 全部入口 CLI 参数参考文档（`references/cli-options.md`）。
-- Basic Benchmark 八份 PDF 已纳入 Golden 变更检测；输入集于 2026-09 更新（Kimi K3、DeepSeek V4.1 替换旧版 K3/V4 报告，仍为 8 份）。Golden 基准存放于独立批次，与被比产物分批，杜绝同批自比假绿；基准按平台、架构、PyMuPDF 与 MuPDF 完整渲染环境分文件（同页同框的 PNG 在 macOS 与 Windows 上只差个别像素，字节数与 sha256 不同），完整环境键优先，同平台/架构/PyMuPDF 旧键及无后缀基准只读回退且不覆盖。当前回归基线为 950 passed、0 failed、0 skipped（2026-11-26 在 macOS arm64 + PyMuPDF 1.28.0 + MuPDF 1.29.0 复验，Golden 9/9 实际执行）。
+- Basic Benchmark 八份 PDF 已纳入 Golden 变更检测；输入集于 2026-09 更新（Kimi K3、DeepSeek V4.1 替换旧版 K3/V4 报告，仍为 8 份）。Golden 基准存放于独立批次，与被比产物分批，杜绝同批自比假绿；基准按平台、架构、PyMuPDF 与 MuPDF 完整渲染环境分文件（同页同框的 PNG 在 macOS 与 Windows 上只差个别像素，字节数与 sha256 不同），完整环境键优先，同平台/架构/PyMuPDF 旧键及无后缀基准只读回退且不覆盖。当前回归基线为 1084 passed、0 failed、0 skipped（2026-12-01 在 macOS arm64 + PyMuPDF 1.28.0 + MuPDF 1.29.0 复验，Golden 9/9 实际执行）。
 - Basic Benchmark 已完成多轮逐图 debug 排查，图表选取策略记录见 `design/1-archive/Basic-Benchmark图表细致排查记录-20260618-0621.md`。
 - 当前图表提取代码流程说明见 `design/1-archive/PDF图表提取流程逻辑说明-20260621.md`。
 

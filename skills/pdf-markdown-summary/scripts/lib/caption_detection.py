@@ -1013,10 +1013,36 @@ def merge_caption_lines(
 # Caption 引用检测
 # ============================================================================
 
+_INLINE_REFERENCE_LEAD_IN_RE = re.compile(r"(?:\b(?:in|from|see|cf\.?)|参见|见|如)\s*$", re.I)
+
+
+def _has_inline_reference_lead_in(block: Dict, line_idx: int) -> bool:
+    """识别同一视觉行中被 PDF 拆开的「见 + 图表编号」正文片段。"""
+    lines = block.get("lines") or []
+    if not 0 < line_idx < len(lines):
+        return False
+    previous, current = lines[line_idx - 1], lines[line_idx]
+    prev_box, curr_box = previous.get("bbox"), current.get("bbox")
+    if not prev_box or not curr_box:
+        return False
+    prev_height = prev_box[3] - prev_box[1]
+    curr_height = curr_box[3] - curr_box[1]
+    overlap = min(prev_box[3], curr_box[3]) - max(prev_box[1], curr_box[1])
+    gap = curr_box[0] - prev_box[2]
+    if min(prev_height, curr_height) <= 0 or overlap < 0.75 * min(prev_height, curr_height):
+        return False
+    if not 0 <= gap <= max(prev_height, curr_height):
+        return False
+    previous_text = line_text_skip_superscript(previous.get("spans") or [])
+    return bool(_INLINE_REFERENCE_LEAD_IN_RE.search(previous_text))
+
+
 def is_caption_reference(
     text: str,
     block: Dict,
     pattern: "re.Pattern",
+    *,
+    line_idx: Optional[int] = None,
 ) -> bool:
     """
     判断一个 caption 正则匹配是否更像是正文引用而非真实图注。
@@ -1030,6 +1056,7 @@ def is_caption_reference(
         text: 匹配行的完整文本
         block: 所在文本块字典
         pattern: caption 正则
+        line_idx: 候选首行在原生块中的下标，用于判断同一视觉行的左邻语境
 
     Returns:
         True 如果更像是正文引用
@@ -1047,11 +1074,15 @@ def is_caption_reference(
         if text_lower.startswith(prefix):
             return True
 
-    # 明确的冒号/竖线 caption 可能与前一段正文被 PDF 编码在同一个大文本块中；
-    # 其语法本身比块行数更可靠，不能因长块上下文被误判成正文引用。
-    if is_explicit_caption_format(text):
+    # 冒号和竖线是明确的题注分隔符；句点可能是正文引用后的句末标点。
+    stripped = text.strip()
+    if line_idx is not None and _has_inline_reference_lead_in(block, line_idx):
+        label = _EXPLICIT_CAPTION_PREFIX_RE.match(stripped)
+        if not label or not stripped[label.end():].startswith((":", "：", "|")):
+            return True
+    if is_explicit_caption_format(stripped):
         return False
-    period_citation = _PERIOD_BODY_CITATION_RE.match(text.strip())
+    period_citation = _PERIOD_BODY_CITATION_RE.match(stripped)
     if period_citation and _period_tail_reads_as_body(period_citation.group(1)):
         return True
 

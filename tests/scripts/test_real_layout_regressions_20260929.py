@@ -42,6 +42,21 @@ def test_questionnaire_rows_can_keep_compact_crop():
     assert looks_like_table_text(fitz.Rect(26, 107, 569, 281), _question_rows())
 
 
+def test_far_side_body_trim_keeps_sentence_like_multi_column_header():
+    clip = fitz.Rect(103, 80.5, 508.8, 183.4)
+    caption = fitz.Rect(103, 185, 400, 197)
+    header = "Train FLOPs Params Accuracy Score Validation Test Results Avg."
+    lines = [
+        (fitz.Rect(110, 87, 145, 99), 8.0, "Model"),
+        (fitz.Rect(160, 87, 499, 99), 8.0, header),
+    ]
+    assert trim_table_clip_far_side_body(clip, caption, lines, "above") == clip
+
+    body_only = [(fitz.Rect(160, 87, 499, 99), 8.0, header)]
+    trimmed = trim_table_clip_far_side_body(clip, caption, body_only, "above")
+    assert trimmed.y0 > clip.y0
+
+
 def test_cross_kind_caption_limits_figure_and_table(tmp_path):
     from lib.extract_figures import extract_figures
     from lib.extract_tables import extract_tables
@@ -371,6 +386,39 @@ def test_title_recovery_keeps_kimi_internal_annotation():
     ]
     actual = expand_clip_to_nearby_figure_title(base, clip, lines, "above")
     assert actual.y0 <= 339.2, "图内小写注释必须收回（Kimi F12）"
+
+
+def test_title_recovery_excludes_author_email_but_keeps_chart_title():
+    from lib.figure_post import expand_clip_to_nearby_figure_title
+    base = fitz.Rect(302.3, 180.8, 551.4, 302.9)
+    clip = fitz.Rect(302.3, 208.1, 551.4, 302.9)
+    email = fitz.Rect(320, 180.8, 410, 190.8)
+    title = fitz.Rect(320, 195, 410, 205)
+    lines = [
+        (email, 8.0, "iansun}@microsoft.com"),
+        (title, 8.0, "Accuracy"),
+    ]
+    actual = expand_clip_to_nearby_figure_title(base, clip, lines, "above")
+    assert actual.y0 == title.y0 - 4.0
+    assert not actual.contains(email)
+
+
+def test_author_email_block_limits_figure_baseline():
+    from types import SimpleNamespace
+    from lib.clip_limit import limit_clip_by_text_blocks
+    block = SimpleNamespace(
+        bbox=fitz.Rect(195.49, 152.39, 458.83, 202.1),
+        block_type="paragraph_group",
+        column=1,
+        units=[SimpleNamespace(
+            text="Xiangyu Zhang Shaoqing Ren Jian Sun Microsoft Research "
+                 "{kahe, v-xiangz, v-shren, jiansun}@microsoft.com",
+        )],
+    )
+    clip = fitz.Rect(20, 0, 592, 299.9)
+    caption = fitz.Rect(308.9, 304.9, 545.1, 346.7)
+    actual = limit_clip_by_text_blocks(clip, caption, "above", [block])
+    assert actual.y0 == block.bbox.y1 + 6.0
 
 
 def test_recover_label_columns_on_objectless_page():

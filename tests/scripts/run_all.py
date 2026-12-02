@@ -531,6 +531,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         "path": TESTS_SCRIPTS_DIR / "test_review_p1_p2_20261201.py",
     })
 
+    test_suites.extend([
+        {
+            "name": "摘要纯文本归属与旧索引兼容回归 (20261201)",
+            "path": TESTS_SCRIPTS_DIR / "test_summary_text_identity_20261201.py",
+        },
+        {
+            "name": "旧索引续表评测回归 (20261201)",
+            "path": TESTS_SCRIPTS_DIR / "test_eval_legacy_occurrence_20261201.py",
+        },
+        {
+            "name": "题注对账正文引用回归 (20261201)",
+            "path": TESTS_SCRIPTS_DIR / "test_caption_inventory_inline_reference_20261201.py",
+        },
+    ])
+
     # 清单完备性闸门：清单是硬编码的，新增 test_*.py 若忘了登记，
     # 就会重演「静默跳过、退出码仍为 0」的假绿。golden 单独处理，故排除。
     explicitly_skipped: Set[str] = set()

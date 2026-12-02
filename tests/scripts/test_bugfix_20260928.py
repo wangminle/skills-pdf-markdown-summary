@@ -430,7 +430,10 @@ def test_reuse_existing_rejects_other_pdf(tmp_path) -> None:
     pdf_a = tmp_path / "paper_a.pdf"
     pdf_b = tmp_path / "paper_b.pdf"
     for path in (pdf_a, pdf_b):
-        path.write_bytes(b"%PDF-1.4\n")
+        with fitz.open() as doc:
+            page = doc.new_page()
+            page.insert_text((50, 50), f"Summary text for {path.stem}.")
+            doc.save(path)
     images = tmp_path / "images"
     images.mkdir()
     txt_dir = tmp_path / "text"
@@ -441,7 +444,7 @@ def test_reuse_existing_rejects_other_pdf(tmp_path) -> None:
             "pdf_hash": "sha256:" + _hashlib.sha256(pdf_a.read_bytes()).hexdigest()[:16],
         }}), encoding="utf-8"
     )
-    (txt_dir / "paper_b.txt").write_text("text of b", encoding="utf-8")
+    (txt_dir / "paper_b.txt").write_text("Summary text for paper_b.\n", encoding="utf-8")
 
     rc = sp.main([
         "--pdf", str(pdf_b),

@@ -148,34 +148,34 @@
     {
       "id": "F26",
       "name": "测试保障与批次诊断",
-      "count": 51
+      "count": 52
     }
   ],
   "stats": {
     "runtime_files": 55,
-    "testing_files": 51,
+    "testing_files": 54,
     "runtime_features": 347,
-    "testing_features": 76,
-    "definitions": 1916,
-    "definition_coverage": 1916
+    "testing_features": 77,
+    "definitions": 1941,
+    "definition_coverage": 1941
   },
   "source_sha256": {
-    "skills/pdf-markdown-summary/scripts/__init__.py": "e865e34ca5242ab06c014c88f832bf6fa9029c034cbdbad86dc014224da90939",
+    "skills/pdf-markdown-summary/scripts/__init__.py": "500116ab0731ece4cf8428fea64e1cc6a1de26f3a3eed6c970e7a7ff71b3ea5e",
     "skills/pdf-markdown-summary/scripts/core/__init__.py": "873a743bfba2d72093fb14483ed6edff8d3c4cfac0139f1e0174fa13510538b5",
-    "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py": "894711433719d607f27d0ad42fb1047e123b1957653bb9c60bbcfde12da93f34",
+    "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py": "8e0d4abfb296d3d1c34ca28a67d7138b4ba6dd1cbdbacf9ac347dfb2fca497c4",
     "skills/pdf-markdown-summary/scripts/core/pdf_to_markdown.py": "79ff40d3ad891da4d15ec3baa1359f911759a0a53a87c1c5ace7caaac35fe6e4",
     "skills/pdf-markdown-summary/scripts/core/process_pdf.py": "4eeef1d6bb6888b0adb38dfeb8b3e8b286f148e2763eb65c50975685f0745571",
-    "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py": "a6e95863c0127ba45bc0fa30a07816afaf7fa6689069ef88520a9b38ab5cc31a",
+    "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py": "c378ad00cfa50d96b22631ae6b3813ca53b9cfa838826f536a952ae2d22b0eb9",
     "skills/pdf-markdown-summary/scripts/extract_pdf_assets.py": "cf9b9b9178944e5bf9649a96ed36850be07703839d896cea06b6af161b0dd5ad",
     "skills/pdf-markdown-summary/scripts/lib/__init__.py": "cd091987580990935018224ea5fb32d99917cc5bdaabe0e672718161da42f090",
     "skills/pdf-markdown-summary/scripts/lib/acceptance.py": "0ed41699383eb83cfa698b83b55b5993159be8e4e5a5075950443d895c9143cd",
-    "skills/pdf-markdown-summary/scripts/lib/assess.py": "87241590d86a6a51ec1ef330cf3e1418dbc97e650b6ee3e1f709294e699b4fd1",
+    "skills/pdf-markdown-summary/scripts/lib/assess.py": "69130946b942d3338cf19a583585d3cce16f2d4a6bededb87d1c927e2ea8655a",
     "skills/pdf-markdown-summary/scripts/lib/assets.py": "94d69fa20e99864b48b3c252ed1899f407a44c486b59806a94910cfa57cdb835",
     "skills/pdf-markdown-summary/scripts/lib/backends/__init__.py": "cff6450e9003d8a1596988e451334fe9ab9876cea0267b24f8bf17be7c3c42fe",
     "skills/pdf-markdown-summary/scripts/lib/backends/base.py": "8fedf1dbc64c35521ede91999118d86dfd2f73cc28d020f47bb8875d311a876f",
     "skills/pdf-markdown-summary/scripts/lib/backends/pymupdf_layout.py": "36274d65adda9fe31891e4f346e2a51c4069a9abb28e957ebed6b42c53f9716a",
-    "skills/pdf-markdown-summary/scripts/lib/caption_detection.py": "c7d06f85aad6d7f93f7e9e9ca4fdcf42e367d17a246f2696ae2b1408da252bf2",
-    "skills/pdf-markdown-summary/scripts/lib/clip_limit.py": "0b3cd34d8d8ba7472ae8a823aee03f02653c34dde7584de7c1049530bd314d7a",
+    "skills/pdf-markdown-summary/scripts/lib/caption_detection.py": "3c59f01aae09333a750bd83eea9c3cad6c140dc7a1744961b21da090d49d2c10",
+    "skills/pdf-markdown-summary/scripts/lib/clip_limit.py": "76908c0dad6d94eaf4654cb51c7142ae204f3d46d585dc460de1be807da159c6",
     "skills/pdf-markdown-summary/scripts/lib/debug_visual.py": "eb36a3f2eaf653cd5d30d3454a64f90b5a88bb283ac6032374d9588ea16f3e57",
     "skills/pdf-markdown-summary/scripts/lib/direction.py": "0a2d6b27c7209aaab8b8bae0caa8219617e4b4109d1a65552a03686e89c1afc1",
     "skills/pdf-markdown-summary/scripts/lib/env_priority.py": "563a7bf493027261877397b2a9107d6cba135c38e53f9a36a74de396d5ef2b17",
@@ -186,7 +186,7 @@
     "skills/pdf-markdown-summary/scripts/lib/extraction_logger.py": "f387926211a1e21d3593dd1aaa3f1812fbb32b1f9577687d405213861ff1e67d",
     "skills/pdf-markdown-summary/scripts/lib/far_side.py": "61c159562d7ab5416f3d19e02602c8b55798c7b37a39191858fcc6958cce903b",
     "skills/pdf-markdown-summary/scripts/lib/figure_contexts.py": "893da4ab0486251403b12bf65aaea4153e98855218e93bed07909970f1884447",
-    "skills/pdf-markdown-summary/scripts/lib/figure_post.py": "720b5ce7d8b9d76c7c36ba92271abe634db84bb7dc41c99aaf2a2065bb59046a",
+    "skills/pdf-markdown-summary/scripts/lib/figure_post.py": "91e4998bcbecf9d2ce7ea8699436abab8a566ef3501091aa3e430460f98a8531",
     "skills/pdf-markdown-summary/scripts/lib/idents.py": "73c2901b22a608c25e0f103a65ace42064b49ed5393e73576fedb581b7b12cf8",
     "skills/pdf-markdown-summary/scripts/lib/layout_integration.py": "6151370c7de69a2f4ca7eae1e7b31fcfa1709cb31b4dbb0b2ea53f408fb4ac13",
     "skills/pdf-markdown-summary/scripts/lib/layout_model.py": "faf50e13cb404e3c37af5c060d3f14978c9e8214cdd826fc46459b929201f628",
@@ -195,11 +195,11 @@
     "skills/pdf-markdown-summary/scripts/lib/markdown_render.py": "9399ecdbba0a7cd1d7fa23e8d01fb341537d883fbd3a33370c183dbd9f0ef720",
     "skills/pdf-markdown-summary/scripts/lib/models.py": "e1ad50947f7a81da60593de5103047060921094b41d718287b3d9cecdb3a4702",
     "skills/pdf-markdown-summary/scripts/lib/object_refine.py": "b54cb6f9c485bca38b39e0710079b4b5cf24432f6f43a666717ca982852d22db",
-    "skills/pdf-markdown-summary/scripts/lib/output.py": "16b3842debca4d356602b7b768d0d5b4d4ea8c206697d9be73baeca19135ae62",
+    "skills/pdf-markdown-summary/scripts/lib/output.py": "5f5e37e066f3e559a39372701dd7c5aa4547ee9873f79ae137f6de806ced3ad8",
     "skills/pdf-markdown-summary/scripts/lib/page_scene.py": "f339ff036935a53896da1a209756adab11b525ccf0be1a588a5125dcbd2f35bc",
     "skills/pdf-markdown-summary/scripts/lib/pairing.py": "238a8c552068e2dce4e57f666285f63110fbef4ae4b29ca53ee590ad4dcb67e6",
     "skills/pdf-markdown-summary/scripts/lib/pdf_backend.py": "cabdc09004d9f98fba8c7b9da27017799ffb319d7f380037a1c19ff6fc72c76b",
-    "skills/pdf-markdown-summary/scripts/lib/pipeline.py": "0fffc6e80f59f7b3c966a56239bf80ba996577435f15f180271bfb43a74b922d",
+    "skills/pdf-markdown-summary/scripts/lib/pipeline.py": "1f391ec1a308715f1ab0c01ec1bfbc1344716d01a88b066f9fb0c97d3e02ee88",
     "skills/pdf-markdown-summary/scripts/lib/pixel_detect.py": "06934111607e6bf6152a1bdaacb81fa228e22fd0cf9c7f3a9c8a359a7bda90ca",
     "skills/pdf-markdown-summary/scripts/lib/quality.py": "9e394f7de212d59ed921f854c91fcf107587284a5964484cd863b8cfbd6b32e6",
     "skills/pdf-markdown-summary/scripts/lib/refine.py": "f1ac36f8c3efc75bcc57f08762ab5e0b8f277d47eaf128515be122b1bf816880",
@@ -209,9 +209,9 @@
     "skills/pdf-markdown-summary/scripts/lib/refiners/table.py": "20ffb4c2779225b9758d3992454694d03b2d50b3fb0d1e9b37707d47020fa0af",
     "skills/pdf-markdown-summary/scripts/lib/regions.py": "12a964305b1fed95f2ab7992ecf43f92ff5b722707dad7e31ec659ef39516fc5",
     "skills/pdf-markdown-summary/scripts/lib/table_continuation.py": "0840de0d4a375fcbf5d0856a66dd1417298240aecf5dca3a3e6a19f934c9ac30",
-    "skills/pdf-markdown-summary/scripts/lib/table_refine.py": "adc0202b28d03228ce11e0c312c724379fe76620f9311703d642805a6d4f3ae4",
-    "skills/pdf-markdown-summary/scripts/lib/text_extract.py": "1912492ad4d3b64b1756c1e87cceca76e5e1a0c30a7f24ebb8b9032a886781d2",
-    "skills/pdf-markdown-summary/scripts/lib/text_trim.py": "2865da52cfd2b137455ab6e61c40df61c32448e061ced35f17b508ece201d2b0",
+    "skills/pdf-markdown-summary/scripts/lib/table_refine.py": "0fb00a3c44d63414d3e60dd1f64fd61ca5939c7fb13f19479e69247bd0a77b97",
+    "skills/pdf-markdown-summary/scripts/lib/text_extract.py": "6b934e171264db34eff92b32dc8e7bc8a4eb96ef7c2be39e0093c1c809de51b8",
+    "skills/pdf-markdown-summary/scripts/lib/text_trim.py": "6019abf1e881f572dd7364a896016ea6c94bd18f5d9abb116ea242df4e22e606",
     "skills/pdf-markdown-summary/scripts/pdf_to_markdown.py": "3c03f99052ba0ec8346487422cd96f9cef8e1b30b297875d30f377253e6f9d81",
     "skills/pdf-markdown-summary/scripts/process_pdf.py": "e70a46f51a3d26d4537bbb8cd2df7a0b2c9b827b1356e9de27174eba6f4f6b80",
     "skills/pdf-markdown-summary/scripts/summarize_pdf.py": "60f545934dfe142c2b4b41314d5033b2ab7001d16ffa945bf635a3e884884379",
@@ -220,29 +220,31 @@
     "tests/eval/fetch_holdout.py": "bb21656110bff79cbd34b4067c70814b788f33f98b70793b2f840b8c046e8b66",
     "tests/eval/keys.py": "edecbfdcd08db4fd6753f6ddc2fb0b3f064aac642ec053e8cdefcd4cfdb1143c",
     "tests/eval/metrics.py": "23887cdf5926e1e0cfacd1f1b2c4f1b2618cdef20d77ecc79b3a503dda0f5a4a",
-    "tests/eval/run_eval.py": "4f28368f5034b85ce7a58bc8585fc7ba1aa90af59ace2c4b4cf1e7001dd67746",
+    "tests/eval/run_eval.py": "fa3388dcfd4d2119cd9262c9bf1c9eaee952cfaa499922b8f418ac3c71a8ce44",
     "tests/eval/selfcheck.py": "823d38899639127c64edd4c16d8c9e697689dc84b743a80ef364a51082ee5942",
     "tests/scripts/analyze_debug_batch.py": "546bfcc8c63171416d19af387597e0c89af2554d4ff1c5295062263eb3cdb255",
     "tests/scripts/conftest.py": "258a041d92fea78cb0243ed48b55c7abf29c3c80a32af252a59aafd460db13dd",
-    "tests/scripts/run_all.py": "1456dcd79805b01d8bc88280a41d8c5bab6f22bd78541b99789fc4c14741600e",
-    "tests/scripts/test_a2_a3_fixes.py": "26c4910aac42549da5aeefb1977fb38b67f4408897151b2415b0e45a0ee3a325",
+    "tests/scripts/run_all.py": "9d83a604b404851b581b6a7ed5ce6c25fd863bc3078310ff86f6796f8842e425",
+    "tests/scripts/test_a2_a3_fixes.py": "d987dc14d34fa876ea67879f8524077ff4ee2a6decab82206b94c1f3be633ee2",
     "tests/scripts/test_analyze_debug_batch.py": "d3e0fa6a00899bbbaac704c7eeb9c04516132a8c7dd67647a46fb724525451f3",
     "tests/scripts/test_body_font_size_20261124.py": "c45a50c74d29cfa3958d6f2b2f9af922dabe9a85965de8e517a3a236b54fbac0",
-    "tests/scripts/test_bugfix_20260928.py": "c6f7c2e5b04a86453f89cb5ac7e25c473256d18026eeccbb2b427fbffa5de503",
+    "tests/scripts/test_bugfix_20260928.py": "3bd2548019a7497448706a027c3e37339503d76fb68ffb6bca27d38e52473e0a",
     "tests/scripts/test_bugfix_20260929.py": "4d4c133e3ef3db89a96b99160da4442beb68540e79e201dc4e0b587afc7ac5b8",
     "tests/scripts/test_bugfix_20260930.py": "a8ba1a9e72a18a085ce8fe5f9d911b1229ca89555e38484c01ac592894599c9f",
     "tests/scripts/test_bugfix_20261001.py": "817a7ffe31432b4cb850bcfdeb3129c1342da894b047707d62090e4e113bbc62",
     "tests/scripts/test_bugfix_20261123.py": "e5768123f9c61571d500a658e7c41954c8fe14a19954648e0ca029f99b5e10bc",
-    "tests/scripts/test_caption_anchor_quality.py": "959ea394751de66f77a85daccc8af12afbf3006d5b5a05233279f823dac5d823",
+    "tests/scripts/test_caption_anchor_quality.py": "6647288adf85778247d484455fcbe1ef31dc725b3eaac75f3f1d48c865eb9cc7",
+    "tests/scripts/test_caption_inventory_inline_reference_20261201.py": "ab394ad8f40510af7da3f646946855fdc4432fd4adebc18702e88b3f19a00873",
     "tests/scripts/test_chk103_fixes_20261201.py": "599e72e4f9dbad3d7b886c735471fe6ae09ff468591806008f18e9e0f990cae6",
     "tests/scripts/test_detect_columns_stdlib_20261124.py": "40d9545f6356fda0ced01f4a2ad91c8b8c37afd9005743b44af07fe9c761bad0",
+    "tests/scripts/test_eval_legacy_occurrence_20261201.py": "3bc6482e69e610e746d10d8cd06d0778d7301e79e1e47fb310a507cea00a8bfd",
     "tests/scripts/test_extraction_golden.py": "63c6b7a362230c506f136cf37a8f402eeac311d6e62f1cb1175aa44252ed5cec",
     "tests/scripts/test_extraction_status_inventory.py": "861dba961d8e81763eb1dd7944177c1d163e9961195213f0f009db6110c95883",
     "tests/scripts/test_golden_env_isolation_20261124.py": "51fd74c20eccae307f099929c00a7026b275f88e8e56156376b2c9db7d4775ea",
     "tests/scripts/test_holdout_fetch_20261126.py": "fb1871eb30f3b7f8db860a778d5500dbb1e9e296129b13defb2dfbb056ae8ac2",
     "tests/scripts/test_issue_regressions_20261006.py": "a560eba98b7a30ba58fe0b87718ef2f7cc79ade1c0d04029f98e9027c47d06e0",
     "tests/scripts/test_layout_model_column_sync_20261126.py": "3b684d7ca94353e1b4a6fb2e8d7c4c5a33bd139bc48e255fc5a619bc650be789",
-    "tests/scripts/test_maintenance_fixes.py": "7489858b8d158a910e8d3d074c443770de8e4c91b98f6efd6efa63ccaceea918",
+    "tests/scripts/test_maintenance_fixes.py": "eb4f994c3ffd47cdc84378cd7fc666669e0051d45aa5279d328c85d0a1f485e2",
     "tests/scripts/test_markdown_structure_20261123.py": "3aec2f59318fb9a20cf6495d504b072de551d68e092e2e5664f0cbaa1761604f",
     "tests/scripts/test_p0_env_priority.py": "3e36bd77520ff3935621d9af19b5511f0fa7f470a6dc472fbbb62042ff907af7",
     "tests/scripts/test_p1_ident_parsing.py": "8b4c58dd3080e56408e46d1f3751cf028b06e374ade0a836a4749fe06ea46f52",
@@ -250,7 +252,7 @@
     "tests/scripts/test_pdf_to_markdown_cli.py": "15bb34524248703d0691d5adf9bc6722644f0853e55c9e627d9dcf1d9262eba8",
     "tests/scripts/test_qa03_debug_artifacts.py": "2891519a413962e1b56607427bdee94a0c24e4d0097010e9f0ad165addaafe9c",
     "tests/scripts/test_qa04_structured_log.py": "87290ff93413474436802303aebfa8070eced7aac1dabed275ba3d11ed7009fd",
-    "tests/scripts/test_real_layout_regressions_20260929.py": "ccc3f3e5e6bfb685e5f8b7174ca6dc7dea57a59dab58c0b92cb67e04e3259b4c",
+    "tests/scripts/test_real_layout_regressions_20260929.py": "6b0e45bb073627cc64af091d93c61f9707b0c918c1f8c74c1002f3e81b106edc",
     "tests/scripts/test_regex_patterns.py": "9e9e5a13dd3894ba4ff5985624a9b8fc9a3371f1082fc3797700efbdd622a8b4",
     "tests/scripts/test_remaining_review_20260923.py": "8c14906fdafd17c7468ce033792d4bd5b6cbe36ae09bdbfc4052d5fb49231897",
     "tests/scripts/test_review_fixes_20260922.py": "7bd005732e8b15efa5fd56659103afec97e995b135a7faef2869fcda1b6ac381",
@@ -258,6 +260,7 @@
     "tests/scripts/test_review_p1_p2_20261201.py": "74193de275c942b51de8f09a9f6e077d4fd04b17ec411bd6b5d6bc0bd142f95c",
     "tests/scripts/test_run_all.py": "065e0336d7f4b24038d6544e206aab51fdbac639b776d63073228351f0c3bbb5",
     "tests/scripts/test_structure_review_20260922.py": "b7703acb643b04984040460768c088c189439e92ed37eb0c39c313e8905d5106",
+    "tests/scripts/test_summary_text_identity_20261201.py": "9b5a5a094a8d6cb5f2438abec7675e9a788a30051fddfcdc96f8d3f60968f535",
     "tests/scripts/test_table_notes_20260923.py": "6573c8cf429b2b3e1ca23af7fd6b7b18ee67bbdeac237756480a7de251225249",
     "tests/scripts/test_table_refine_boundaries_20260930.py": "9bbf4fd91bc874b3e747c8c9264abae6ae219fb70ac288eaf68990efbd97b8f9",
     "tests/scripts/test_text_extract_headings.py": "5a13140eba973d06749b80cfefec28136d9e9269876a3787141c4714f7292aa2",
@@ -276,32 +279,32 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "_positive_int",
-          "line": 78,
-          "end": 83
+          "line": 79,
+          "end": 84
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "_positive_float",
-          "line": 86,
-          "end": 95
+          "line": 87,
+          "end": 96
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "build_parser_modular",
-          "line": 98,
-          "end": 259
+          "line": 99,
+          "end": 260
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "parse_args_modular",
-          "line": 262,
-          "end": 272
+          "line": 263,
+          "end": 273
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "parse_args",
-          "line": 761,
-          "end": 765
+          "line": 772,
+          "end": 776
         }
       ],
       "inputs": "CLI argv",
@@ -315,19 +318,19 @@
     {
       "group": "01",
       "name": "资产提取总编排",
-      "description": "解析配置后按验证→文本→版式→可选语义Layout→图→表→上下文→A1/A2/A3→题注对账→索引→清理→run_end顺序执行。legacy表示当前正式的默认规则链，不指old-version。 输出路径类型冲突前置校验命中即退出 2；渲染/落盘硬失败经 render_failures 汇总后以退出码 1 结束。 构建版式模型时把同一轮 gather 的文档级双栏判定一并传入。",
+      "description": "解析配置后按验证→文本→版式→可选语义Layout→图→表→上下文→A1/A2/A3→题注对账→索引→清理→run_end顺序执行。legacy表示当前正式的默认规则链，不指old-version。 输出路径类型冲突前置校验命中即退出 2；渲染/落盘硬失败经 render_failures 汇总后以退出码 1 结束。 构建版式模型时把同一轮 gather 的文档级双栏判定一并传入。 纯文本写出失败即返回非零；提取前记录源 PDF 摘要，写索引前复核，源文件变化时不发布混批索引。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main",
-          "line": 768,
-          "end": 772
+          "line": 779,
+          "end": 783
         }
       ],
       "inputs": "PDF+CLI",
@@ -346,8 +349,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "参数、PDF路径",
@@ -366,8 +369,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "输出参数",
@@ -386,8 +389,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "PDF",
@@ -406,8 +409,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "PDF、on/auto/off",
@@ -426,8 +429,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "后端选择、PDF",
@@ -446,8 +449,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "PDF、规则配置",
@@ -466,8 +469,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "结构化文本、records",
@@ -486,8 +489,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "LayoutResult、records",
@@ -506,8 +509,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         }
       ],
       "inputs": "records、用户范围、快照",
@@ -572,14 +575,14 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
           "symbol": "parse_args",
-          "line": 81,
-          "end": 105
+          "line": 73,
+          "end": 97
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
           "symbol": "main",
-          "line": 108,
-          "end": 238
+          "line": 100,
+          "end": 230
         }
       ],
       "inputs": "PDF、CLI",
@@ -593,13 +596,13 @@
     {
       "group": "01",
       "name": "摘要材料复用完整性检查",
-      "description": "复用必须同时存在index.json和文本，且二者均为普通文件（目录不算）；JSON必须有dict meta，缺项、不可读或类型不符返回1。",
+      "description": "复用要求 index.json 和纯文本为普通文件，索引带有效 meta，并核验索引引用的图片存在。缺项或不可读时返回 1。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
           "symbol": "main",
-          "line": 108,
-          "end": 238
+          "line": 100,
+          "end": 230
         }
       ],
       "inputs": "已有index和TXT",
@@ -613,13 +616,19 @@
     {
       "group": "01",
       "name": "摘要材料复用来源与版本检查",
-      "description": "先核对meta.pdf与当前PDF文件名，再要求sha256:加16位小写十六进制摘要并分块重新计算文件hash，文件修订或跨文档均拒绝。未核验各图片存在性及TXT内容hash。",
+      "description": "核对源 PDF 名称与短 SHA-256，再用索引登记的完整正文 SHA-256 验证纯文本。旧索引没有正文哈希时重提源 PDF 全文并比较，保留行序。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
           "symbol": "main",
-          "line": 108,
-          "end": 238
+          "line": 100,
+          "end": 230
+        },
+        {
+          "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
+          "symbol": "_check_text_belongs_to_pdf",
+          "line": 35,
+          "end": 70
         }
       ],
       "inputs": "PDF、index.meta",
@@ -638,8 +647,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
           "symbol": "main",
-          "line": 108,
-          "end": 238
+          "line": 100,
+          "end": 230
         }
       ],
       "inputs": "准备完成的材料",
@@ -1969,12 +1978,24 @@
     {
       "group": "05",
       "name": "完整纯文本导出与失败降级",
-      "description": "按页提取并以双换行拼接，在指定路径创建 UTF-8 文本；任何异常记 warning 并回 None。",
+      "description": "按页提取全文、清理控制字符并统一 LF，写出 UTF-8 正文并返回完整正文 SHA-256；原调用包装仍在成功时返回路径，失败时记录警告。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
+          "symbol": "extract_plain_text",
+          "line": 807,
+          "end": 811
+        },
+        {
+          "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
+          "symbol": "write_extracted_plain_text",
+          "line": 814,
+          "end": 830
+        },
+        {
+          "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "try_extract_text",
-          "line": 806,
+          "line": 833,
           "end": 835
         }
       ],
@@ -2058,32 +2079,32 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "classify_block_column",
-          "line": 575,
-          "end": 596
+          "line": 576,
+          "end": 597
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_promote_centered_headings",
-          "line": 617,
-          "end": 650
+          "line": 618,
+          "end": 651
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_promote_centered_interruptions",
-          "line": 653,
-          "end": 693
+          "line": 654,
+          "end": 694
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "sort_paragraphs_reading_order",
-          "line": 696,
-          "end": 754
+          "line": 697,
+          "end": 755
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "sort_paragraphs_reading_order.position",
-          "line": 706,
-          "end": 708
+          "line": 707,
+          "end": 709
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
@@ -2179,26 +2200,26 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "looks_like_structural_heading",
-          "line": 85,
-          "end": 158
+          "line": 86,
+          "end": 159
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_span_has_bold_flag",
-          "line": 206,
-          "end": 213
+          "line": 207,
+          "end": 214
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_span_is_bold",
-          "line": 223,
-          "end": 235
+          "line": 224,
+          "end": 236
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_block_has_paragraph_spacing",
-          "line": 548,
-          "end": 572
+          "line": 549,
+          "end": 573
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
@@ -2377,14 +2398,14 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_span_has_bold_flag",
-          "line": 206,
-          "end": 213
+          "line": 207,
+          "end": 214
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_span_is_bold",
-          "line": 223,
-          "end": 235
+          "line": 224,
+          "end": 236
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
@@ -2409,32 +2430,32 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "sanitize_extracted_text",
-          "line": 361,
-          "end": 370
+          "line": 362,
+          "end": 371
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "reuse_scan_context",
-          "line": 374,
-          "end": 392
+          "line": 375,
+          "end": 393
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "get_reusable_scan_context",
-          "line": 395,
-          "end": 402
+          "line": 396,
+          "end": 403
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "plain_text_from_lines",
-          "line": 487,
-          "end": 497
+          "line": 488,
+          "end": 498
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "iter_native_text_blocks",
-          "line": 514,
-          "end": 545
+          "line": 515,
+          "end": 546
         }
       ],
       "inputs": "PDF 文档。",
@@ -2460,8 +2481,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "infer_heading_level",
-          "line": 167,
-          "end": 203
+          "line": 168,
+          "end": 204
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
@@ -2517,62 +2538,62 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_span_is_bold",
-          "line": 223,
-          "end": 235
+          "line": 224,
+          "end": 236
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_span_is_italic",
-          "line": 238,
-          "end": 244
+          "line": 239,
+          "end": 245
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_escape_literal_markdown",
-          "line": 253,
-          "end": 260
+          "line": 254,
+          "end": 261
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_ends_with_odd_backslashes",
-          "line": 263,
-          "end": 269
+          "line": 264,
+          "end": 270
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_char_class",
-          "line": 272,
-          "end": 286
+          "line": 273,
+          "end": 287
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_star_marker_is_unambiguous",
-          "line": 289,
-          "end": 307
+          "line": 290,
+          "end": 308
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "_trailing_marker_char_needs_escape",
-          "line": 310,
-          "end": 314
+          "line": 311,
+          "end": 315
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "strip_inline_markdown",
-          "line": 317,
-          "end": 349
+          "line": 318,
+          "end": 350
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "format_spans_as_markdown",
-          "line": 405,
-          "end": 484
+          "line": 406,
+          "end": 485
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "rich_text_from_lines",
-          "line": 500,
-          "end": 511
+          "line": 501,
+          "end": 512
         }
       ],
       "inputs": "spans/lines。",
@@ -2603,8 +2624,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
           "symbol": "collect_structure_warnings",
-          "line": 757,
-          "end": 799
+          "line": 758,
+          "end": 800
         }
       ],
       "inputs": "段落列表、双栏标志。",
@@ -2862,8 +2883,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/layout_model.py",
@@ -3259,7 +3280,7 @@
     {
       "group": "07",
       "name": "题注与正文引用语义区分",
-      "description": "规则识别 as shown、see、并列图号、that/how 从句、中文引用等；显式题注优先，描述类动词提供题注语义信号。 描述动词集合与合并守卫共享，含 describes/indicates/suggests 等；that/how 从句或句点后续句判为正文引用。",
+      "description": "按中英文引用词、并列编号、描述动词与句法辨识题注和正文引用；补查同一原生块内与标签同视觉行的左邻正文，保留冒号及竖线显式题注。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/caption_detection.py",
@@ -3275,9 +3296,15 @@
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/caption_detection.py",
+          "symbol": "_has_inline_reference_lead_in",
+          "line": 1019,
+          "end": 1037
+        },
+        {
+          "file": "skills/pdf-markdown-summary/scripts/lib/caption_detection.py",
           "symbol": "is_caption_reference",
-          "line": 1016,
-          "end": 1070
+          "line": 1040,
+          "end": 1101
         }
       ],
       "inputs": "文本、block、pattern",
@@ -4392,8 +4419,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "limit_clip_by_text_blocks",
-          "line": 19,
-          "end": 235
+          "line": 20,
+          "end": 238
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4407,13 +4434,13 @@
     {
       "group": "11",
       "name": "图内标签与表格 blocker 豁免",
-      "description": "保护短标签聚类、表头与数字结构，邻栏文字不能截断本栏图表。",
+      "description": "在基线边界筛选中保护图内标签和表格文本簇。真实作者邮箱可以成为图外边界，Precision@top5 等指标名仍按普通标签处理。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "limit_clip_by_text_blocks",
-          "line": 19,
-          "end": 235
+          "line": 20,
+          "end": 238
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4432,8 +4459,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "limit_clip_by_neighbor_captions",
-          "line": 237,
-          "end": 299
+          "line": 240,
+          "end": 302
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4452,20 +4479,20 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "_dominant_edge",
-          "line": 301,
-          "end": 313
+          "line": 304,
+          "end": 316
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "_actual_column_gutter",
-          "line": 316,
-          "end": 350
+          "line": 319,
+          "end": 353
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "refine_clip_x_range",
-          "line": 368,
-          "end": 680
+          "line": 371,
+          "end": 683
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4484,8 +4511,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "refine_clip_x_range",
-          "line": 368,
-          "end": 680
+          "line": 371,
+          "end": 683
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4504,8 +4531,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "snap_clip_to_contained_text_lines",
-          "line": 682,
-          "end": 734
+          "line": 685,
+          "end": 737
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4524,8 +4551,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
           "symbol": "snap_clip_edges",
-          "line": 736,
-          "end": 780
+          "line": 739,
+          "end": 783
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4544,14 +4571,14 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "_looks_like_short_figure_label",
-          "line": 16,
-          "end": 34
+          "line": 21,
+          "end": 39
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "_looks_like_lingering_body",
-          "line": 44,
-          "end": 65
+          "line": 49,
+          "end": 70
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4570,14 +4597,14 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "_trim_lingering_body_before_objects",
-          "line": 68,
-          "end": 167
+          "line": 73,
+          "end": 172
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "_protect_object_band_from_text_trim",
-          "line": 170,
-          "end": 209
+          "line": 175,
+          "end": 214
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4596,8 +4623,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "is_caption_text",
-          "line": 212,
-          "end": 246
+          "line": 217,
+          "end": 251
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4616,8 +4643,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "detect_exact_n_lines_of_text",
-          "line": 248,
-          "end": 327
+          "line": 253,
+          "end": 332
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4636,8 +4663,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "trim_clip_head_by_text",
-          "line": 329,
-          "end": 429
+          "line": 334,
+          "end": 434
         }
       ],
       "mode": "底层/兼容 API",
@@ -4656,8 +4683,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "trim_clip_head_by_text_v2",
-          "line": 431,
-          "end": 857
+          "line": 436,
+          "end": 862
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4676,8 +4703,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "trim_clip_head_by_text_v2",
-          "line": 431,
-          "end": 857
+          "line": 436,
+          "end": 862
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -4696,8 +4723,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
           "symbol": "trim_clip_head_by_text_v2",
-          "line": 431,
-          "end": 857
+          "line": 436,
+          "end": 862
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -5063,13 +5090,13 @@
     {
       "group": "13",
       "name": "图内短标题分层恢复",
-      "description": "按字号、距离、同栏证据链补短图题；排除页眉/章节/折行正文。",
+      "description": "按字号、距离、同栏证据链恢复图内短标题；排除作者联络邮箱行、页眉、章节和折行正文，保留 Precision@top5 等指标名。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
           "symbol": "expand_clip_to_nearby_figure_title",
           "line": 195,
-          "end": 332
+          "end": 336
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -5088,8 +5115,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
           "symbol": "expand_clip_to_nearby_figure_objects",
-          "line": 334,
-          "end": 449
+          "line": 338,
+          "end": 453
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -5108,8 +5135,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
           "symbol": "recover_clip_label_columns_without_objects",
-          "line": 451,
-          "end": 505
+          "line": 455,
+          "end": 509
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -5128,8 +5155,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
           "symbol": "pad_figure_clip_near_caption",
-          "line": 507,
-          "end": 528
+          "line": 511,
+          "end": 532
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -5619,13 +5646,19 @@
     {
       "group": "14",
       "name": "表格远端完整正文剔除",
-      "description": "去紧跟表格的全宽正文，保护尾注和独立问卷行。",
+      "description": "去除表格远侧全宽正文，同时保护尾注、独立问卷行及具备同高独立短单元格的指标名表头。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
           "symbol": "trim_table_clip_far_side_body",
           "line": 1845,
-          "end": 1914
+          "end": 1936
+        },
+        {
+          "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
+          "symbol": "trim_table_clip_far_side_body._has_sibling_cell",
+          "line": 1861,
+          "end": 1876
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -5644,8 +5677,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
           "symbol": "trim_table_far_side_section_heading",
-          "line": 1916,
-          "end": 2136
+          "line": 1938,
+          "end": 2158
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -5962,14 +5995,14 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "_outside_bands",
-          "line": 498,
-          "end": 526
+          "line": 501,
+          "end": 529
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "objects_truncated_on_far_side",
-          "line": 529,
-          "end": 598
+          "line": 532,
+          "end": 601
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -5988,8 +6021,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "text_crosses_clip_boundary",
-          "line": 601,
-          "end": 621
+          "line": 604,
+          "end": 624
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6137,19 +6170,19 @@
     {
       "group": "17",
       "name": "真实题注预期清单",
-      "description": "逐页选真实锚点、排除引用，低分正文引用不代替真实显式题注。",
+      "description": "逐页选择真实题注锚点，检查候选原生行及同视觉行左邻正文。排除分段交叉引用并保留独立显式题注。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "expected_captions_from_index",
           "line": 175,
-          "end": 200
+          "end": 203
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "merge_expected_captions",
-          "line": 314,
-          "end": 337
+          "line": 317,
+          "end": 340
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6168,8 +6201,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "select_index_candidate",
-          "line": 627,
-          "end": 644
+          "line": 630,
+          "end": 647
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6188,20 +6221,20 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "_record_key",
-          "line": 340,
-          "end": 341
+          "line": 343,
+          "end": 344
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "reconcile_inventory",
-          "line": 344,
-          "end": 368
+          "line": 347,
+          "end": 371
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "_sequence_gaps",
-          "line": 371,
-          "end": 388
+          "line": 374,
+          "end": 391
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6220,8 +6253,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "apply_unexpected_rejects",
-          "line": 481,
-          "end": 495
+          "line": 484,
+          "end": 498
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6240,14 +6273,14 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "_file_digest",
-          "line": 391,
-          "end": 398
+          "line": 394,
+          "end": 401
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "mark_duplicate_png_records",
-          "line": 458,
-          "end": 478
+          "line": 461,
+          "end": 481
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6266,14 +6299,14 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "_bbox_overlap_ratio",
-          "line": 401,
-          "end": 413
+          "line": 404,
+          "end": 416
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "mark_cross_kind_overlaps",
-          "line": 416,
-          "end": 455
+          "line": 419,
+          "end": 458
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6292,8 +6325,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "finalize_caption_inventory",
-          "line": 647,
-          "end": 752
+          "line": 650,
+          "end": 755
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6312,20 +6345,20 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "gap_clip_from_caption",
-          "line": 755,
-          "end": 763
+          "line": 758,
+          "end": 766
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "render_inventory_gap",
-          "line": 766,
-          "end": 811
+          "line": 769,
+          "end": 814
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "finalize_caption_inventory",
-          "line": 647,
-          "end": 752
+          "line": 650,
+          "end": 755
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/output.py",
@@ -6350,8 +6383,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "finalize_caption_inventory",
-          "line": 647,
-          "end": 752
+          "line": 650,
+          "end": 755
         }
       ],
       "mode": "默认（按参数或证据条件触发）",
@@ -6365,13 +6398,13 @@
     {
       "group": "17",
       "name": "文本层独立题注期望扫描",
-      "description": "不依赖识别器评分索引，直接扫描页面文本行匹配 Figure/Table 显式题注，过滤正文引用；与识别器同口径剔除上角标 span（避免脚注编号与标签词融合成假题注），候选 rect 用 Rect 对象以供缺口补裁。",
+      "description": "独立于题注索引扫描原生视觉行，剔除上角标和同一原生块内由左邻正文引出的引用，候选用 Rect 提供缺口补裁。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "expected_captions_from_page_text",
-          "line": 203,
-          "end": 279
+          "line": 206,
+          "end": 282
         }
       ],
       "inputs": "PDF 文档。",
@@ -6397,8 +6430,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
           "symbol": "merge_expected_captions",
-          "line": 314,
-          "end": 337
+          "line": 317,
+          "end": 340
         }
       ],
       "inputs": "多组 ExpectedCaption。",
@@ -7321,7 +7354,7 @@
           "file": "skills/pdf-markdown-summary/scripts/lib/pipeline.py",
           "symbol": "run_refinement_pipeline",
           "line": 484,
-          "end": 799
+          "end": 800
         }
       ],
       "inputs": "records、pairing、skip_idents",
@@ -7341,7 +7374,7 @@
           "file": "skills/pdf-markdown-summary/scripts/lib/pipeline.py",
           "symbol": "run_refinement_pipeline",
           "line": 484,
-          "end": 799
+          "end": 800
         }
       ],
       "inputs": "匹配记录、PDF页面",
@@ -7355,13 +7388,13 @@
     {
       "group": "20",
       "name": "A3质量与几何覆盖门禁",
-      "description": "只有accepted类且默认IoU≥0.3、覆盖≥0.55才允许几何覆盖；不通过保持旧几何，质量/告警仍写回，拒绝态不能凭几何好自动转可插入。",
+      "description": "候选满足 accepted 类质量、默认 IoU≥0.3 和覆盖≥0.55 才替换旧图。精修被拒且保留旧图时，只有质量判断针对同一裁剪框才回写旧图；未采用候选的结果留在诊断报告。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/pipeline.py",
           "symbol": "run_refinement_pipeline",
           "line": 484,
-          "end": 799
+          "end": 800
         }
       ],
       "inputs": "精修质量与bbox",
@@ -7393,7 +7426,7 @@
           "file": "skills/pdf-markdown-summary/scripts/lib/pipeline.py",
           "symbol": "run_refinement_pipeline",
           "line": 484,
-          "end": 799
+          "end": 800
         }
       ],
       "inputs": "精修框、输出路径",
@@ -8741,7 +8774,7 @@
           "file": "skills/pdf-markdown-summary/scripts/lib/output.py",
           "symbol": "write_index_json",
           "line": 413,
-          "end": 593
+          "end": 598
         }
       ],
       "inputs": "records",
@@ -8755,13 +8788,13 @@
     {
       "group": "22",
       "name": "index来源追踪与版式验证元数据",
-      "description": "分块计算PDF短sha256与页数，存版本/时间/preset/run_id/日志相对路径；可选几何layout、验证、qc和inventory段，元数据异常仅告警。",
+      "description": "发布前检查源 PDF 的短 SHA-256 未变更，登记页数、本次生成正文的文件名及完整内容 SHA-256；保留版本、时间、preset、run_id、日志相对路径及可选质量与版式数据。",
       "refs": [
         {
           "file": "skills/pdf-markdown-summary/scripts/lib/output.py",
           "symbol": "write_index_json",
           "line": 413,
-          "end": 593
+          "end": 598
         }
       ],
       "inputs": "PDF、配置、验证、版式、inventory",
@@ -8780,8 +8813,8 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "main_modular",
-          "line": 275,
-          "end": 740
+          "line": 276,
+          "end": 751
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/pdf_to_markdown.py",
@@ -9187,20 +9220,20 @@
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "configure_logging",
-          "line": 61,
-          "end": 66
+          "line": 62,
+          "end": 67
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "get_logger",
-          "line": 68,
-          "end": 69
+          "line": 69,
+          "end": 70
         },
         {
           "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
           "symbol": "log_event",
-          "line": 71,
-          "end": 72
+          "line": 72,
+          "end": 73
         }
       ],
       "inputs": "日志模块导入失败 / 日志配置",
@@ -9547,8 +9580,8 @@
         {
           "file": "tests/eval/run_eval.py",
           "symbol": "_doc_key",
-          "line": 39,
-          "end": 41
+          "line": 40,
+          "end": 42
         }
       ],
       "inputs": "GT / 预测 / PDF 辅助证据",
@@ -9885,20 +9918,20 @@
         {
           "file": "tests/eval/run_eval.py",
           "symbol": "find_gt_files",
-          "line": 44,
-          "end": 51
+          "line": 45,
+          "end": 52
         },
         {
           "file": "tests/eval/run_eval.py",
           "symbol": "_pred_doc_key_from_file",
-          "line": 54,
-          "end": 58
+          "line": 55,
+          "end": 59
         },
         {
           "file": "tests/eval/run_eval.py",
           "symbol": "find_pred_files",
-          "line": 61,
-          "end": 78
+          "line": 62,
+          "end": 79
         }
       ],
       "inputs": "目录或预测 JSON 路径",
@@ -9912,19 +9945,25 @@
     {
       "group": "25",
       "name": "GT 与多种预测 JSON 加载",
-      "description": "读取并规范 GT；接受 items/predictions/attachments/顶层数组。",
+      "description": "加载 GT、正式 items 及 legacy 预测。含缺号的正式索引按规范化类别、编号、页码和同页原序补 occurrence，保留显式编号，legacy 预测维持原语义。",
       "refs": [
         {
           "file": "tests/eval/run_eval.py",
           "symbol": "load_gt",
-          "line": 81,
-          "end": 84
+          "line": 82,
+          "end": 85
         },
         {
           "file": "tests/eval/run_eval.py",
           "symbol": "load_preds",
-          "line": 87,
-          "end": 99
+          "line": 88,
+          "end": 103
+        },
+        {
+          "file": "tests/eval/run_eval.py",
+          "symbol": "_restore_index_occurrences",
+          "line": 106,
+          "end": 126
         }
       ],
       "inputs": "GT / 预测 JSON",
@@ -9943,8 +9982,8 @@
         {
           "file": "tests/eval/run_eval.py",
           "symbol": "make_lines_provider",
-          "line": 102,
-          "end": 151
+          "line": 129,
+          "end": 178
         }
       ],
       "inputs": "PDF root / document_id / page",
@@ -9963,8 +10002,8 @@
         {
           "file": "tests/eval/run_eval.py",
           "symbol": "main",
-          "line": 154,
-          "end": 241
+          "line": 181,
+          "end": 268
         }
       ],
       "inputs": "评测 CLI",
@@ -10255,8 +10294,8 @@
         {
           "file": "tests/scripts/run_all.py",
           "symbol": "_print_suite_result",
-          "line": 692,
-          "end": 701
+          "line": 707,
+          "end": 716
         }
       ],
       "inputs": "测试参数 / 合成输入 / 既有产物",
@@ -10275,8 +10314,8 @@
         {
           "file": "tests/scripts/run_all.py",
           "symbol": "find_unregistered_suites",
-          "line": 674,
-          "end": 689
+          "line": 689,
+          "end": 704
         }
       ],
       "inputs": "测试参数 / 合成输入 / 既有产物",
@@ -10296,7 +10335,7 @@
           "file": "tests/scripts/run_all.py",
           "symbol": "main",
           "line": 252,
-          "end": 668
+          "end": 683
         }
       ],
       "inputs": "测试参数 / 合成输入 / 既有产物",
@@ -10801,8 +10840,8 @@
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_preset_respects_abbreviated_flag",
-          "line": 521,
-          "end": 544
+          "line": 524,
+          "end": 547
         },
         {
           "file": "tests/scripts/test_p0_env_priority.py",
@@ -11363,26 +11402,26 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_neighbor_caption_index_includes_continuation",
-          "line": 121,
-          "end": 129
+          "line": 136,
+          "end": 144
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_body_citation_sentence_not_merged_into_tall_caption",
-          "line": 237,
-          "end": 251
+          "line": 252,
+          "end": 266
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_tall_genuine_caption_still_merges",
-          "line": 254,
-          "end": 267
+          "line": 269,
+          "end": 282
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_two_line_caption_still_merges",
-          "line": 270,
-          "end": 279
+          "line": 285,
+          "end": 294
         },
         {
           "file": "tests/scripts/test_review_fixes_20260922.py",
@@ -11515,20 +11554,20 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_direction_does_not_join_prose_from_two_columns",
-          "line": 92,
-          "end": 107
+          "line": 107,
+          "end": 122
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_top_caption_scan_crop_contains_graphic",
-          "line": 446,
-          "end": 454
+          "line": 494,
+          "end": 502
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_bottom_caption_scan_crop_still_reads_above",
-          "line": 457,
-          "end": 465
+          "line": 505,
+          "end": 513
         },
         {
           "file": "tests/scripts/test_visual_review_20260907.py",
@@ -11565,8 +11604,8 @@
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_full_width_table_clip_stays_in_caption_column",
-          "line": 768,
-          "end": 784
+          "line": 771,
+          "end": 787
         },
         {
           "file": "tests/scripts/test_bugfix_20260929.py",
@@ -11655,68 +11694,68 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_cross_kind_caption_limits_figure_and_table",
-          "line": 45,
-          "end": 62
+          "line": 60,
+          "end": 77
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_tall_factor_matrix_preserves_last_row",
-          "line": 132,
-          "end": 154
+          "line": 147,
+          "end": 169
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_column_table_rules_exclude_adjacent_figure",
-          "line": 173,
-          "end": 179
+          "line": 188,
+          "end": 194
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_grouped_rules_do_not_cut_cross_column_cells",
-          "line": 182,
-          "end": 200
+          "line": 197,
+          "end": 215
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_recover_label_columns_on_objectless_page",
-          "line": 376,
-          "end": 389
+          "line": 424,
+          "end": 437
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_full_width_table_with_wrapped_cells_blocks_generic_column_inference",
-          "line": 487,
-          "end": 494
+          "line": 535,
+          "end": 542
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_two_column_body_text_still_allows_generic_column_inference",
-          "line": 497,
-          "end": 506
+          "line": 545,
+          "end": 554
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_narrow_caption_column_clip_allows_generic_column_inference",
-          "line": 509,
-          "end": 515
+          "line": 557,
+          "end": 563
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_page_centered_caption_never_marks_cross_column_table",
-          "line": 518,
-          "end": 526
+          "line": 566,
+          "end": 574
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_paradise_page9_table7_stays_in_left_column",
-          "line": 584,
-          "end": 610
+          "line": 632,
+          "end": 658
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_paradise_page9_width_restore_ignores_right_column_prose",
-          "line": 662,
-          "end": 682
+          "line": 710,
+          "end": 730
         },
         {
           "file": "tests/scripts/test_structure_review_20260922.py",
@@ -11837,44 +11876,44 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_snap_reclaims_glyph_box_tail_below_clip",
-          "line": 282,
-          "end": 294
-        },
-        {
-          "file": "tests/scripts/test_real_layout_regressions_20260929.py",
-          "symbol": "test_snap_far_side_can_grow_but_caption_side_clamped_above",
           "line": 297,
           "end": 309
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
-          "symbol": "test_snap_far_side_can_grow_but_caption_side_clamped_below",
+          "symbol": "test_snap_far_side_can_grow_but_caption_side_clamped_above",
           "line": 312,
           "end": 324
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
-          "symbol": "test_snap_ignores_mostly_outside_neighbor_lines",
+          "symbol": "test_snap_far_side_can_grow_but_caption_side_clamped_below",
           "line": 327,
-          "end": 333
+          "end": 339
+        },
+        {
+          "file": "tests/scripts/test_real_layout_regressions_20260929.py",
+          "symbol": "test_snap_ignores_mostly_outside_neighbor_lines",
+          "line": 342,
+          "end": 348
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_snap_ignores_lines_needing_large_growth",
-          "line": 336,
-          "end": 342
+          "line": 351,
+          "end": 357
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_title_recovery_stops_at_wrapped_body_pair",
-          "line": 345,
-          "end": 360
+          "line": 360,
+          "end": 375
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_degenerate_ocr_block_does_not_bound_baseline",
-          "line": 401,
-          "end": 421
+          "line": 449,
+          "end": 469
         },
         {
           "file": "tests/scripts/test_remaining_review_20260923.py",
@@ -12397,38 +12436,38 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_scan_background_is_not_a_local_object",
-          "line": 110,
-          "end": 118
+          "line": 125,
+          "end": 133
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_scan_preflight_warns_about_ocr_text",
-          "line": 157,
-          "end": 170
+          "line": 172,
+          "end": 185
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_far_side_trim_keeps_ink_band_on_scan_pages",
-          "line": 203,
-          "end": 222
+          "line": 218,
+          "end": 237
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_autocrop_rejection_log_states_real_reason",
-          "line": 613,
-          "end": 659
+          "line": 661,
+          "end": 707
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_autocrop_rejection_log_states_real_reason._Recorder",
-          "line": 630,
-          "end": 632
+          "line": 678,
+          "end": 680
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_autocrop_rejection_log_states_real_reason._Recorder.emit",
-          "line": 631,
-          "end": 632
+          "line": 679,
+          "end": 680
         },
         {
           "file": "tests/scripts/test_review_fixes_20260922.py",
@@ -12597,8 +12636,8 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_title_recovery_keeps_kimi_internal_annotation",
-          "line": 363,
-          "end": 373
+          "line": 378,
+          "end": 388
         },
         {
           "file": "tests/scripts/test_remaining_review_20260923.py",
@@ -12695,44 +12734,44 @@
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_border_rules_never_slice_adjacent_text",
-          "line": 722,
-          "end": 751
+          "line": 725,
+          "end": 754
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_border_rules_do_not_slice_line_that_already_crosses_clip",
-          "line": 787,
-          "end": 809
+          "line": 790,
+          "end": 812
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_border_rules_keep_rule_when_text_overlaps_stroke",
-          "line": 812,
-          "end": 828
+          "line": 815,
+          "end": 831
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_border_rules_do_not_swallow_tall_body_to_keep_rule",
-          "line": 831,
-          "end": 846
+          "line": 834,
+          "end": 849
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_border_rules_follow_overlapping_short_notes",
-          "line": 849,
-          "end": 866
+          "line": 852,
+          "end": 869
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_border_rules_top_edge_keeps_rule_when_text_overlaps_stroke",
-          "line": 869,
-          "end": 885
+          "line": 872,
+          "end": 888
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_border_rules_fallback_to_clip_on_degenerate_intersection",
-          "line": 888,
-          "end": 906
+          "line": 891,
+          "end": 909
         },
         {
           "file": "tests/scripts/test_bugfix_20260930.py",
@@ -13019,20 +13058,20 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_confirmed_table_width_survives_generic_x_refinement",
-          "line": 65,
-          "end": 71
+          "line": 80,
+          "end": 86
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_width_restore_requires_content_outside_compact_table",
-          "line": 74,
-          "end": 79
+          "line": 89,
+          "end": 94
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_width_restore_recovers_cells_even_above_old_ratio",
-          "line": 82,
-          "end": 89
+          "line": 97,
+          "end": 104
         },
         {
           "file": "tests/scripts/test_remaining_review_20260923.py",
@@ -13161,8 +13200,8 @@
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_legacy_rejected_not_promoted_by_refiner",
-          "line": 671,
-          "end": 719
+          "line": 674,
+          "end": 722
         },
         {
           "file": "tests/scripts/test_caption_anchor_quality.py",
@@ -13265,14 +13304,14 @@
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_cross_kind_overlap_marked",
-          "line": 941,
-          "end": 994
+          "line": 944,
+          "end": 997
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_cross_kind_overlap_reported_in_payload",
-          "line": 997,
-          "end": 1005
+          "line": 1000,
+          "end": 1008
         },
         {
           "file": "tests/scripts/test_extraction_status_inventory.py",
@@ -13386,87 +13425,111 @@
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
-          "symbol": "test_pipeline_writes_four_state_on_non_acceptable",
-          "line": 265,
-          "end": 338
+          "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop",
+          "line": 266,
+          "end": 342
+        },
+        {
+          "file": "tests/scripts/test_a2_a3_fixes.py",
+          "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop._Cand",
+          "line": 289,
+          "end": 294
+        },
+        {
+          "file": "tests/scripts/test_a2_a3_fixes.py",
+          "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop._PR",
+          "line": 297,
+          "end": 299
+        },
+        {
+          "file": "tests/scripts/test_a2_a3_fixes.py",
+          "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop._FakeRefiner",
+          "line": 304,
+          "end": 317
+        },
+        {
+          "file": "tests/scripts/test_a2_a3_fixes.py",
+          "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop._FakeRefiner.refine",
+          "line": 305,
+          "end": 317
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_two_captions_two_contents_pair_one_to_one",
-          "line": 364,
-          "end": 384
+          "line": 368,
+          "end": 388
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_layout_caption_fallback_filters_by_kind",
-          "line": 387,
-          "end": 435
+          "line": 391,
+          "end": 439
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_matching_prefers_maximum_cardinality",
-          "line": 438,
-          "end": 500
+          "line": 442,
+          "end": 504
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_truncation_flags_text_cut_even_with_objects_kept",
-          "line": 503,
-          "end": 521
+          "line": 507,
+          "end": 525
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_multi_frame_keeps_figure_whose_caption_is_layout_only",
-          "line": 524,
-          "end": 554
+          "line": 528,
+          "end": 558
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_matching_uses_caption_identity_over_content_iou",
-          "line": 557,
-          "end": 597
+          "line": 561,
+          "end": 601
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_optimal_assignment_stays_exact_above_twelve_frames",
-          "line": 600,
-          "end": 614
+          "line": 604,
+          "end": 618
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_layout_caption_fallback_is_per_page",
-          "line": 617,
-          "end": 636
+          "line": 621,
+          "end": 640
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_refinement_skips_no_refine_idents",
-          "line": 639,
-          "end": 704
+          "line": 643,
+          "end": 708
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_matching_maximizes_iou_sum_within_cardinality",
-          "line": 707,
-          "end": 764
+          "line": 711,
+          "end": 768
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_untyped_caption_not_shared_across_kinds_on_mixed_page",
-          "line": 767,
-          "end": 804
+          "line": 771,
+          "end": 808
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_confirmed_edge_not_evicted_by_geometric_match",
-          "line": 807,
-          "end": 845
+          "line": 811,
+          "end": 849
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "test_matching_prefers_maximum_cardinality_over_single_high_iou",
-          "line": 848,
-          "end": 883
+          "line": 852,
+          "end": 887
         },
         {
           "file": "tests/scripts/test_caption_anchor_quality.py",
@@ -13483,8 +13546,8 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "test_recover_noop_without_candidates",
-          "line": 392,
-          "end": 398
+          "line": 440,
+          "end": 446
         },
         {
           "file": "tests/scripts/test_review_fixes_20260922.py",
@@ -13510,25 +13573,25 @@
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_reuse_existing_rejects_other_pdf",
           "line": 423,
-          "end": 466
+          "end": 469
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_reuse_existing_rejects_same_name_changed_pdf_and_missing_hash",
-          "line": 469,
-          "end": 497
+          "line": 472,
+          "end": 500
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_reuse_existing_rejects_unreadable_index",
-          "line": 500,
-          "end": 514
+          "line": 503,
+          "end": 517
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_short_bold_fragments_are_not_markdown_headings",
-          "line": 754,
-          "end": 765
+          "line": 757,
+          "end": 768
         },
         {
           "file": "tests/scripts/test_bugfix_20261001.py",
@@ -14237,8 +14300,8 @@
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_exported_attention_and_kimi_visual_boundaries",
-          "line": 909,
-          "end": 934
+          "line": 912,
+          "end": 937
         },
         {
           "file": "tests/scripts/test_bugfix_20261001.py",
@@ -14409,20 +14472,20 @@
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_run_all_detects_unregistered_suite",
-          "line": 624,
-          "end": 637
+          "line": 627,
+          "end": 640
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_golden_direct_entry_rejects_same_batch_self_comparison",
-          "line": 640,
-          "end": 664
+          "line": 643,
+          "end": 667
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_update_golden_writes_to_a_separate_batch",
-          "line": 1008,
-          "end": 1047
+          "line": 1011,
+          "end": 1050
         },
         {
           "file": "tests/scripts/test_maintenance_fixes.py",
@@ -14551,14 +14614,14 @@
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_running_margin_detection_symmetric_above_below",
-          "line": 551,
-          "end": 582
+          "line": 554,
+          "end": 585
         },
         {
           "file": "tests/scripts/test_bugfix_20260928.py",
           "symbol": "test_neighbor_caption_inside_clip_blocks_expansion",
-          "line": 585,
-          "end": 617
+          "line": 588,
+          "end": 620
         },
         {
           "file": "tests/scripts/test_caption_anchor_quality.py",
@@ -14769,14 +14832,14 @@
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "_extract_frames",
-          "line": 341,
-          "end": 352
+          "line": 345,
+          "end": 356
         },
         {
           "file": "tests/scripts/test_a2_a3_fixes.py",
           "symbol": "_union",
-          "line": 355,
-          "end": 361
+          "line": 359,
+          "end": 365
         },
         {
           "file": "tests/scripts/test_analyze_debug_batch.py",
@@ -14875,6 +14938,12 @@
           "end": 150
         },
         {
+          "file": "tests/scripts/test_caption_inventory_inline_reference_20261201.py",
+          "symbol": "_insert_fragments",
+          "line": 24,
+          "end": 29
+        },
+        {
           "file": "tests/scripts/test_detect_columns_stdlib_20261124.py",
           "symbol": "without_numpy",
           "line": 24,
@@ -14891,6 +14960,12 @@
           "symbol": "_paragraph",
           "line": 40,
           "end": 45
+        },
+        {
+          "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+          "symbol": "_write_case_images",
+          "line": 22,
+          "end": 29
         },
         {
           "file": "tests/scripts/test_extraction_status_inventory.py",
@@ -15129,32 +15204,32 @@
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "_block_with_lines",
-          "line": 225,
-          "end": 234
+          "line": 240,
+          "end": 249
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "_scan_page_with_graphic",
-          "line": 428,
-          "end": 443
+          "line": 476,
+          "end": 491
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "_cross_column_lines",
-          "line": 477,
-          "end": 484
+          "line": 525,
+          "end": 532
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "_write_reconstructed_paradise_page9",
-          "line": 529,
-          "end": 570
+          "line": 577,
+          "end": 618
         },
         {
           "file": "tests/scripts/test_real_layout_regressions_20260929.py",
           "symbol": "_paradise_page9_pdf",
-          "line": 573,
-          "end": 581
+          "line": 621,
+          "end": 629
         },
         {
           "file": "tests/scripts/test_regex_patterns.py",
@@ -15263,6 +15338,12 @@
           "symbol": "_assert_text_inside",
           "line": 33,
           "end": 38
+        },
+        {
+          "file": "tests/scripts/test_summary_text_identity_20261201.py",
+          "symbol": "_prepare_summary",
+          "line": 19,
+          "end": 35
         },
         {
           "file": "tests/scripts/test_table_refine_boundaries_20260930.py",
@@ -17485,6 +17566,130 @@
       "key": "26/CHK-104 复审 P1/P2 回归保障",
       "scope": "testing",
       "id": "F26.051"
+    },
+    {
+      "group": "26",
+      "name": "CHK-110 摘要、续表与裁剪修复回归保障",
+      "description": "覆盖 CHK-110 重开反例：同名文本与共享页眉不能证明摘要材料同源，新索引记录全文哈希，旧索引按全文重提核对；旧正式索引按稳定页序恢复缺失 occurrence，显式编号与实验预测口径不变；同一视觉行拆分的 in/from/see + 图表编号和句点后的正文谓语不进入题注清单；未采用的不同精修框不得把原 accepted 资产降级，原 rejected 状态不得升格；多列大写指标表头不被远端正文清理截掉，完整句子仍可剔除；作者邮箱形成正文边界且不作为图内标题恢复，Precision@top5 等含 @ 的图内指标不受影响。",
+      "refs": [
+        {
+          "file": "tests/scripts/test_caption_anchor_quality.py",
+          "symbol": "test_figure_title_recovery_skips_cross_column_author_contact_line",
+          "line": 2443,
+          "end": 2453
+        },
+        {
+          "file": "tests/scripts/test_caption_anchor_quality.py",
+          "symbol": "test_table_far_side_protects_abbreviated_header_with_same_row_cell",
+          "line": 2463,
+          "end": 2479
+        },
+        {
+          "file": "tests/scripts/test_caption_anchor_quality.py",
+          "symbol": "test_figure_baseline_does_not_stop_at_metric_with_at_sign",
+          "line": 2483,
+          "end": 2495
+        },
+        {
+          "file": "tests/scripts/test_caption_inventory_inline_reference_20261201.py",
+          "symbol": "test_inventory_omits_split_inline_references",
+          "line": 39,
+          "end": 67
+        },
+        {
+          "file": "tests/scripts/test_caption_inventory_inline_reference_20261201.py",
+          "symbol": "test_inventory_keeps_genuine_caption_with_nearby_body",
+          "line": 79,
+          "end": 89
+        },
+        {
+          "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+          "symbol": "test_legacy_formal_index_pairs_continued_tables_correctly",
+          "line": 32,
+          "end": 61
+        },
+        {
+          "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+          "symbol": "test_formal_index_preserves_explicit_numbers_and_stable_same_page_order",
+          "line": 64,
+          "end": 83
+        },
+        {
+          "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+          "symbol": "test_experimental_predictions_keep_existing_occurrence_defaults",
+          "line": 87,
+          "end": 96
+        },
+        {
+          "file": "tests/scripts/test_real_layout_regressions_20260929.py",
+          "symbol": "test_far_side_body_trim_keeps_sentence_like_multi_column_header",
+          "line": 45,
+          "end": 57
+        },
+        {
+          "file": "tests/scripts/test_real_layout_regressions_20260929.py",
+          "symbol": "test_title_recovery_excludes_author_email_but_keeps_chart_title",
+          "line": 391,
+          "end": 403
+        },
+        {
+          "file": "tests/scripts/test_real_layout_regressions_20260929.py",
+          "symbol": "test_author_email_block_limits_figure_baseline",
+          "line": 406,
+          "end": 421
+        },
+        {
+          "file": "tests/scripts/test_summary_text_identity_20261201.py",
+          "symbol": "test_summary_reuse_checks_whole_text_despite_shared_header_and_basename",
+          "line": 39,
+          "end": 68
+        },
+        {
+          "file": "tests/scripts/test_summary_text_identity_20261201.py",
+          "symbol": "test_summary_index_records_full_prepared_text_hash",
+          "line": 71,
+          "end": 75
+        },
+        {
+          "file": "tests/scripts/test_summary_text_identity_20261201.py",
+          "symbol": "test_summary_preparation_fails_when_text_cannot_be_written",
+          "line": 78,
+          "end": 97
+        },
+        {
+          "file": "tests/scripts/test_summary_text_identity_20261201.py",
+          "symbol": "test_summary_preparation_fails_when_text_cannot_be_written.fail_open",
+          "line": 88,
+          "end": 91
+        },
+        {
+          "file": "tests/scripts/test_summary_text_identity_20261201.py",
+          "symbol": "test_summary_preparation_does_not_publish_an_index_when_source_changes",
+          "line": 100,
+          "end": 123
+        },
+        {
+          "file": "tests/scripts/test_summary_text_identity_20261201.py",
+          "symbol": "test_summary_preparation_does_not_publish_an_index_when_source_changes.replace_source_after_writing_text",
+          "line": 113,
+          "end": 117
+        }
+      ],
+      "inputs": "合成 PDF、旧/新索引、精修结果与真实 Holdout 缩减几何",
+      "outputs": "pytest 断言与真实 PDF 产物核对",
+      "mode": "默认",
+      "depends": [
+        "F26.051",
+        "F01.016",
+        "F25.020",
+        "F07.010",
+        "F20.007",
+        "F11.002",
+        "F14.020"
+      ],
+      "key": "26/CHK-110 摘要、续表与裁剪修复回归保障",
+      "scope": "testing",
+      "id": "F26.052"
     }
   ],
   "source_coverage": [
@@ -17516,7 +17721,7 @@
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 776,
+      "end": 787,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -17538,8 +17743,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "configure_logging",
-      "line": 61,
-      "end": 66,
+      "line": 62,
+      "end": 67,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17550,8 +17755,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "get_logger",
-      "line": 68,
-      "end": 69,
+      "line": 69,
+      "end": 70,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17562,8 +17767,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "log_event",
-      "line": 71,
-      "end": 72,
+      "line": 72,
+      "end": 73,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17574,8 +17779,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "_positive_int",
-      "line": 78,
-      "end": 83,
+      "line": 79,
+      "end": 84,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17586,8 +17791,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "_positive_float",
-      "line": 86,
-      "end": 95,
+      "line": 87,
+      "end": 96,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17598,8 +17803,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "build_parser_modular",
-      "line": 98,
-      "end": 259,
+      "line": 99,
+      "end": 260,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17610,8 +17815,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "parse_args_modular",
-      "line": 262,
-      "end": 272,
+      "line": 263,
+      "end": 273,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17622,8 +17827,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "main_modular",
-      "line": 275,
-      "end": 740,
+      "line": 276,
+      "end": 751,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17645,8 +17850,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "main_modular._caption_candidates_for_pairing",
-      "line": 547,
-      "end": 560,
+      "line": 556,
+      "end": 569,
       "kind": "function",
       "ancestors": [
         "main_modular"
@@ -17668,8 +17873,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "parse_args",
-      "line": 761,
-      "end": 765,
+      "line": 772,
+      "end": 776,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -17680,8 +17885,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/extract_pdf_assets.py",
       "symbol": "main",
-      "line": 768,
-      "end": 772,
+      "line": 779,
+      "end": 783,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18051,7 +18256,7 @@
       "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 242,
+      "end": 234,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -18081,7 +18286,7 @@
       "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
       "symbol": "_check_text_belongs_to_pdf",
       "line": 35,
-      "end": 78,
+      "end": 70,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18095,8 +18300,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
       "symbol": "parse_args",
-      "line": 81,
-      "end": 105,
+      "line": 73,
+      "end": 97,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18107,8 +18312,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/core/summarize_pdf.py",
       "symbol": "main",
-      "line": 108,
-      "end": 238,
+      "line": 100,
+      "end": 230,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18248,7 +18453,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 811,
+      "end": 814,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -18373,7 +18578,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "expected_captions_from_index",
       "line": 175,
-      "end": 200,
+      "end": 203,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18384,8 +18589,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "expected_captions_from_page_text",
-      "line": 203,
-      "end": 279,
+      "line": 206,
+      "end": 282,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18396,8 +18601,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "_normalize_caption_head",
-      "line": 282,
-      "end": 291,
+      "line": 285,
+      "end": 294,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18409,8 +18614,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "_candidate_covers",
-      "line": 294,
-      "end": 311,
+      "line": 297,
+      "end": 314,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18422,8 +18627,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "merge_expected_captions",
-      "line": 314,
-      "end": 337,
+      "line": 317,
+      "end": 340,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18435,8 +18640,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "_record_key",
-      "line": 340,
-      "end": 341,
+      "line": 343,
+      "end": 344,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18447,8 +18652,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "reconcile_inventory",
-      "line": 344,
-      "end": 368,
+      "line": 347,
+      "end": 371,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18459,8 +18664,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "_sequence_gaps",
-      "line": 371,
-      "end": 388,
+      "line": 374,
+      "end": 391,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18471,8 +18676,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "_file_digest",
-      "line": 391,
-      "end": 398,
+      "line": 394,
+      "end": 401,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18483,8 +18688,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "_bbox_overlap_ratio",
-      "line": 401,
-      "end": 413,
+      "line": 404,
+      "end": 416,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18495,8 +18700,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "mark_cross_kind_overlaps",
-      "line": 416,
-      "end": 455,
+      "line": 419,
+      "end": 458,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18507,8 +18712,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "mark_duplicate_png_records",
-      "line": 458,
-      "end": 478,
+      "line": 461,
+      "end": 481,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18519,8 +18724,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "apply_unexpected_rejects",
-      "line": 481,
-      "end": 495,
+      "line": 484,
+      "end": 498,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18531,8 +18736,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "_outside_bands",
-      "line": 498,
-      "end": 526,
+      "line": 501,
+      "end": 529,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18543,8 +18748,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "objects_truncated_on_far_side",
-      "line": 529,
-      "end": 598,
+      "line": 532,
+      "end": 601,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18555,8 +18760,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "objects_truncated_on_far_side.lost_outside",
-      "line": 559,
-      "end": 562,
+      "line": 562,
+      "end": 565,
       "kind": "function",
       "ancestors": [
         "objects_truncated_on_far_side"
@@ -18569,8 +18774,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "text_crosses_clip_boundary",
-      "line": 601,
-      "end": 621,
+      "line": 604,
+      "end": 624,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18581,8 +18786,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "select_index_candidate",
-      "line": 627,
-      "end": 644,
+      "line": 630,
+      "end": 647,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18593,8 +18798,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "finalize_caption_inventory",
-      "line": 647,
-      "end": 752,
+      "line": 650,
+      "end": 755,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18607,8 +18812,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "finalize_caption_inventory._figure_in_range",
-      "line": 690,
-      "end": 700,
+      "line": 693,
+      "end": 703,
       "kind": "function",
       "ancestors": [
         "finalize_caption_inventory"
@@ -18623,8 +18828,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "gap_clip_from_caption",
-      "line": 755,
-      "end": 763,
+      "line": 758,
+      "end": 766,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -18635,8 +18840,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/assess.py",
       "symbol": "render_inventory_gap",
-      "line": 766,
-      "end": 811,
+      "line": 769,
+      "end": 814,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19087,7 +19292,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/caption_detection.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 1078,
+      "end": 1109,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -19401,9 +19606,21 @@
     },
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/caption_detection.py",
+      "symbol": "_has_inline_reference_lead_in",
+      "line": 1019,
+      "end": 1037,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F07.010"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "skills/pdf-markdown-summary/scripts/lib/caption_detection.py",
       "symbol": "is_caption_reference",
-      "line": 1016,
-      "end": 1070,
+      "line": 1040,
+      "end": 1101,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19415,7 +19632,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 780,
+      "end": 783,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -19432,8 +19649,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks",
-      "line": 19,
-      "end": 235,
+      "line": 20,
+      "end": 238,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19445,8 +19662,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._rect",
-      "line": 46,
-      "end": 47,
+      "line": 47,
+      "end": 48,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19460,8 +19677,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._text",
-      "line": 49,
-      "end": 53,
+      "line": 50,
+      "end": 54,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19475,8 +19692,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._block_type",
-      "line": 55,
-      "end": 56,
+      "line": 56,
+      "end": 57,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19490,8 +19707,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._item_column",
-      "line": 66,
-      "end": 78,
+      "line": 67,
+      "end": 79,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19505,8 +19722,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._shares_caption_column",
-      "line": 80,
-      "end": 94,
+      "line": 81,
+      "end": 95,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19520,8 +19737,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._looks_like_content_block",
-      "line": 96,
-      "end": 119,
+      "line": 97,
+      "end": 120,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19535,8 +19752,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._looks_like_blocker",
-      "line": 121,
-      "end": 137,
+      "line": 122,
+      "end": 140,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19550,8 +19767,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._is_supported_short_title",
-      "line": 139,
-      "end": 171,
+      "line": 142,
+      "end": 174,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19565,8 +19782,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_text_blocks._is_degenerate_ocr_block",
-      "line": 173,
-      "end": 182,
+      "line": 176,
+      "end": 185,
       "kind": "function",
       "ancestors": [
         "limit_clip_by_text_blocks"
@@ -19580,8 +19797,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "limit_clip_by_neighbor_captions",
-      "line": 237,
-      "end": 299,
+      "line": 240,
+      "end": 302,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19592,8 +19809,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "_dominant_edge",
-      "line": 301,
-      "end": 313,
+      "line": 304,
+      "end": 316,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19604,8 +19821,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "_actual_column_gutter",
-      "line": 316,
-      "end": 350,
+      "line": 319,
+      "end": 353,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19616,8 +19833,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "_page_has_two_column_text",
-      "line": 353,
-      "end": 365,
+      "line": 356,
+      "end": 368,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19628,8 +19845,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "refine_clip_x_range",
-      "line": 368,
-      "end": 680,
+      "line": 371,
+      "end": 683,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19641,8 +19858,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "refine_clip_x_range._has_trustworthy_column_geometry",
-      "line": 422,
-      "end": 437,
+      "line": 425,
+      "end": 440,
       "kind": "function",
       "ancestors": [
         "refine_clip_x_range"
@@ -19656,8 +19873,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "refine_clip_x_range._band_objects",
-      "line": 445,
-      "end": 454,
+      "line": 448,
+      "end": 457,
       "kind": "function",
       "ancestors": [
         "refine_clip_x_range"
@@ -19671,8 +19888,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "refine_clip_x_range._content_reaches_far_side",
-      "line": 456,
-      "end": 469,
+      "line": 459,
+      "end": 472,
       "kind": "function",
       "ancestors": [
         "refine_clip_x_range"
@@ -19686,8 +19903,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "refine_clip_x_range._thin_or_text_reaches_far_side",
-      "line": 530,
-      "end": 553,
+      "line": 533,
+      "end": 556,
       "kind": "function",
       "ancestors": [
         "refine_clip_x_range"
@@ -19701,8 +19918,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "refine_clip_x_range._band_has_native_evidence",
-      "line": 566,
-      "end": 583,
+      "line": 569,
+      "end": 586,
       "kind": "function",
       "ancestors": [
         "refine_clip_x_range"
@@ -19716,8 +19933,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "refine_clip_x_range._far_side_has_ink",
-      "line": 585,
-      "end": 596,
+      "line": 588,
+      "end": 599,
       "kind": "function",
       "ancestors": [
         "refine_clip_x_range"
@@ -19731,8 +19948,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "snap_clip_to_contained_text_lines",
-      "line": 682,
-      "end": 734,
+      "line": 685,
+      "end": 737,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -19743,8 +19960,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/clip_limit.py",
       "symbol": "snap_clip_edges",
-      "line": 736,
-      "end": 780,
+      "line": 739,
+      "end": 783,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -21403,7 +21620,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 528,
+      "end": 532,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -21459,7 +21676,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
       "symbol": "expand_clip_to_nearby_figure_title",
       "line": 195,
-      "end": 332,
+      "end": 336,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -21568,8 +21785,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
       "symbol": "expand_clip_to_nearby_figure_objects",
-      "line": 334,
-      "end": 449,
+      "line": 338,
+      "end": 453,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -21580,8 +21797,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
       "symbol": "expand_clip_to_nearby_figure_objects._is_object_candidate",
-      "line": 368,
-      "end": 382,
+      "line": 372,
+      "end": 386,
       "kind": "function",
       "ancestors": [
         "expand_clip_to_nearby_figure_objects"
@@ -21594,8 +21811,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
       "symbol": "recover_clip_label_columns_without_objects",
-      "line": 451,
-      "end": 505,
+      "line": 455,
+      "end": 509,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -21606,8 +21823,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/figure_post.py",
       "symbol": "pad_figure_clip_near_caption",
-      "line": 507,
-      "end": 528,
+      "line": 511,
+      "end": 532,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -22702,7 +22919,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/output.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 601,
+      "end": 606,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -22881,7 +23098,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/output.py",
       "symbol": "write_index_json",
       "line": 413,
-      "end": 593,
+      "end": 598,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -23907,7 +24124,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/pipeline.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 799,
+      "end": 800,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -24090,7 +24307,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/pipeline.py",
       "symbol": "run_refinement_pipeline",
       "line": 484,
-      "end": 799,
+      "end": 800,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -25338,7 +25555,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 2136,
+      "end": 2158,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -26055,7 +26272,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_clip_far_side_body",
       "line": 1845,
-      "end": 1914,
+      "end": 1936,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26065,9 +26282,23 @@
     },
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
-      "symbol": "trim_table_clip_far_side_body._is_body",
+      "symbol": "trim_table_clip_far_side_body._has_sibling_cell",
       "line": 1861,
       "end": 1876,
+      "kind": "function",
+      "ancestors": [
+        "trim_table_clip_far_side_body"
+      ],
+      "ids": [
+        "F14.020"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
+      "symbol": "trim_table_clip_far_side_body._is_body",
+      "line": 1878,
+      "end": 1898,
       "kind": "function",
       "ancestors": [
         "trim_table_clip_far_side_body"
@@ -26080,8 +26311,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_far_side_section_heading",
-      "line": 1916,
-      "end": 2136,
+      "line": 1938,
+      "end": 2158,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26092,8 +26323,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_far_side_section_heading._block_text",
-      "line": 1948,
-      "end": 1952,
+      "line": 1970,
+      "end": 1974,
       "kind": "function",
       "ancestors": [
         "trim_table_far_side_section_heading"
@@ -26106,8 +26337,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_far_side_section_heading._is_body_paragraph",
-      "line": 1968,
-      "end": 1978,
+      "line": 1990,
+      "end": 2000,
       "kind": "function",
       "ancestors": [
         "trim_table_far_side_section_heading"
@@ -26120,8 +26351,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_far_side_section_heading._has_near_section_number",
-      "line": 1980,
-      "end": 1992,
+      "line": 2002,
+      "end": 2014,
       "kind": "function",
       "ancestors": [
         "trim_table_far_side_section_heading"
@@ -26134,8 +26365,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_far_side_section_heading._followed_by_body",
-      "line": 1994,
-      "end": 2010,
+      "line": 2016,
+      "end": 2032,
       "kind": "function",
       "ancestors": [
         "trim_table_far_side_section_heading"
@@ -26148,8 +26379,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_far_side_section_heading._has_same_row_table_context",
-      "line": 2012,
-      "end": 2057,
+      "line": 2034,
+      "end": 2079,
       "kind": "function",
       "ancestors": [
         "trim_table_far_side_section_heading"
@@ -26162,8 +26393,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_far_side_section_heading._has_near_table_header_context",
-      "line": 2059,
-      "end": 2087,
+      "line": 2081,
+      "end": 2109,
       "kind": "function",
       "ancestors": [
         "trim_table_far_side_section_heading"
@@ -26176,8 +26407,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/table_refine.py",
       "symbol": "trim_table_far_side_section_heading._is_section_heading_candidate",
-      "line": 2089,
-      "end": 2099,
+      "line": 2111,
+      "end": 2121,
       "kind": "function",
       "ancestors": [
         "trim_table_far_side_section_heading"
@@ -26216,8 +26447,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "looks_like_structural_heading",
-      "line": 85,
-      "end": 158,
+      "line": 86,
+      "end": 159,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26228,8 +26459,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "infer_heading_level",
-      "line": 167,
-      "end": 203,
+      "line": 168,
+      "end": 204,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26240,8 +26471,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_span_has_bold_flag",
-      "line": 206,
-      "end": 213,
+      "line": 207,
+      "end": 214,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26253,8 +26484,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_span_is_bold",
-      "line": 223,
-      "end": 235,
+      "line": 224,
+      "end": 236,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26265,8 +26496,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_span_is_italic",
-      "line": 238,
-      "end": 244,
+      "line": 239,
+      "end": 245,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26277,8 +26508,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_escape_literal_markdown",
-      "line": 253,
-      "end": 260,
+      "line": 254,
+      "end": 261,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26289,8 +26520,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_ends_with_odd_backslashes",
-      "line": 263,
-      "end": 269,
+      "line": 264,
+      "end": 270,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26301,8 +26532,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_char_class",
-      "line": 272,
-      "end": 286,
+      "line": 273,
+      "end": 287,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26313,8 +26544,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_star_marker_is_unambiguous",
-      "line": 289,
-      "end": 307,
+      "line": 290,
+      "end": 308,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26325,8 +26556,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_trailing_marker_char_needs_escape",
-      "line": 310,
-      "end": 314,
+      "line": 311,
+      "end": 315,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26337,8 +26568,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "strip_inline_markdown",
-      "line": 317,
-      "end": 349,
+      "line": 318,
+      "end": 350,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26349,8 +26580,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "sanitize_extracted_text",
-      "line": 361,
-      "end": 370,
+      "line": 362,
+      "end": 371,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26361,8 +26592,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "reuse_scan_context",
-      "line": 374,
-      "end": 392,
+      "line": 375,
+      "end": 393,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26373,8 +26604,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "get_reusable_scan_context",
-      "line": 395,
-      "end": 402,
+      "line": 396,
+      "end": 403,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26385,8 +26616,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "format_spans_as_markdown",
-      "line": 405,
-      "end": 484,
+      "line": 406,
+      "end": 485,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26397,8 +26628,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "plain_text_from_lines",
-      "line": 487,
-      "end": 497,
+      "line": 488,
+      "end": 498,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26409,8 +26640,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "rich_text_from_lines",
-      "line": 500,
-      "end": 511,
+      "line": 501,
+      "end": 512,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26421,8 +26652,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "iter_native_text_blocks",
-      "line": 514,
-      "end": 545,
+      "line": 515,
+      "end": 546,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26433,8 +26664,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_block_has_paragraph_spacing",
-      "line": 548,
-      "end": 572,
+      "line": 549,
+      "end": 573,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26445,8 +26676,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "classify_block_column",
-      "line": 575,
-      "end": 596,
+      "line": 576,
+      "end": 597,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26457,8 +26688,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_page_gutter_split",
-      "line": 599,
-      "end": 614,
+      "line": 600,
+      "end": 615,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26475,8 +26706,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_promote_centered_headings",
-      "line": 617,
-      "end": 650,
+      "line": 618,
+      "end": 651,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26487,8 +26718,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "_promote_centered_interruptions",
-      "line": 653,
-      "end": 693,
+      "line": 654,
+      "end": 694,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26499,8 +26730,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "sort_paragraphs_reading_order",
-      "line": 696,
-      "end": 754,
+      "line": 697,
+      "end": 755,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26511,8 +26742,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "sort_paragraphs_reading_order.position",
-      "line": 706,
-      "end": 708,
+      "line": 707,
+      "end": 709,
       "kind": "function",
       "ancestors": [
         "sort_paragraphs_reading_order"
@@ -26525,8 +26756,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "collect_structure_warnings",
-      "line": 757,
-      "end": 799,
+      "line": 758,
+      "end": 800,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26536,8 +26767,32 @@
     },
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
+      "symbol": "extract_plain_text",
+      "line": 807,
+      "end": 811,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F05.005"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
+      "symbol": "write_extracted_plain_text",
+      "line": 814,
+      "end": 830,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F05.005"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "skills/pdf-markdown-summary/scripts/lib/text_extract.py",
       "symbol": "try_extract_text",
-      "line": 806,
+      "line": 833,
       "end": 835,
       "kind": "function",
       "ancestors": [],
@@ -26924,7 +27179,7 @@
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 857,
+      "end": 862,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -26942,8 +27197,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "_looks_like_short_figure_label",
-      "line": 16,
-      "end": 34,
+      "line": 21,
+      "end": 39,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26954,8 +27209,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "_looks_like_lingering_body",
-      "line": 44,
-      "end": 65,
+      "line": 49,
+      "end": 70,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26966,8 +27221,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "_trim_lingering_body_before_objects",
-      "line": 68,
-      "end": 167,
+      "line": 73,
+      "end": 172,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26978,8 +27233,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "_protect_object_band_from_text_trim",
-      "line": 170,
-      "end": 209,
+      "line": 175,
+      "end": 214,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -26990,8 +27245,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "is_caption_text",
-      "line": 212,
-      "end": 246,
+      "line": 217,
+      "end": 251,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27002,8 +27257,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "detect_exact_n_lines_of_text",
-      "line": 248,
-      "end": 327,
+      "line": 253,
+      "end": 332,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27014,8 +27269,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "trim_clip_head_by_text",
-      "line": 329,
-      "end": 429,
+      "line": 334,
+      "end": 434,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27026,8 +27281,8 @@
     {
       "file": "skills/pdf-markdown-summary/scripts/lib/text_trim.py",
       "symbol": "trim_clip_head_by_text_v2",
-      "line": 431,
-      "end": 857,
+      "line": 436,
+      "end": 862,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27591,7 +27846,7 @@
       "file": "tests/eval/run_eval.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 245,
+      "end": 272,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -27606,8 +27861,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "_doc_key",
-      "line": 39,
-      "end": 41,
+      "line": 40,
+      "end": 42,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27618,8 +27873,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "find_gt_files",
-      "line": 44,
-      "end": 51,
+      "line": 45,
+      "end": 52,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27630,8 +27885,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "_pred_doc_key_from_file",
-      "line": 54,
-      "end": 58,
+      "line": 55,
+      "end": 59,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27642,8 +27897,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "find_pred_files",
-      "line": 61,
-      "end": 78,
+      "line": 62,
+      "end": 79,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27654,8 +27909,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "load_gt",
-      "line": 81,
-      "end": 84,
+      "line": 82,
+      "end": 85,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27666,8 +27921,20 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "load_preds",
-      "line": 87,
-      "end": 99,
+      "line": 88,
+      "end": 103,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F25.020"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/eval/run_eval.py",
+      "symbol": "_restore_index_occurrences",
+      "line": 106,
+      "end": 126,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27678,8 +27945,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "make_lines_provider",
-      "line": 102,
-      "end": 151,
+      "line": 129,
+      "end": 178,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -27690,8 +27957,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "make_lines_provider._close_all",
-      "line": 115,
-      "end": 121,
+      "line": 142,
+      "end": 148,
       "kind": "function",
       "ancestors": [
         "make_lines_provider"
@@ -27704,8 +27971,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "make_lines_provider.provider",
-      "line": 126,
-      "end": 148,
+      "line": 153,
+      "end": 175,
       "kind": "function",
       "ancestors": [
         "make_lines_provider"
@@ -27718,8 +27985,8 @@
     {
       "file": "tests/eval/run_eval.py",
       "symbol": "main",
-      "line": 154,
-      "end": 241,
+      "line": 181,
+      "end": 268,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28001,7 +28268,7 @@
       "file": "tests/scripts/run_all.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 705,
+      "end": 720,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -28142,7 +28409,7 @@
       "file": "tests/scripts/run_all.py",
       "symbol": "main",
       "line": 252,
-      "end": 668,
+      "end": 683,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28153,8 +28420,8 @@
     {
       "file": "tests/scripts/run_all.py",
       "symbol": "find_unregistered_suites",
-      "line": 674,
-      "end": 689,
+      "line": 689,
+      "end": 704,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28165,8 +28432,8 @@
     {
       "file": "tests/scripts/run_all.py",
       "symbol": "_print_suite_result",
-      "line": 692,
-      "end": 701,
+      "line": 707,
+      "end": 716,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28178,7 +28445,7 @@
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 883,
+      "end": 887,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -28410,9 +28677,9 @@
     },
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
-      "symbol": "test_pipeline_writes_four_state_on_non_acceptable",
-      "line": 265,
-      "end": 338,
+      "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop",
+      "line": 266,
+      "end": 342,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28422,66 +28689,66 @@
     },
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
-      "symbol": "test_pipeline_writes_four_state_on_non_acceptable._Cand",
-      "line": 288,
-      "end": 293,
+      "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop._Cand",
+      "line": 289,
+      "end": 294,
       "kind": "class",
       "ancestors": [
-        "test_pipeline_writes_four_state_on_non_acceptable"
+        "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop"
       ],
       "ids": [
         "F26.029"
       ],
-      "mapping": "继承所属父函数/类的功能"
+      "mapping": "直接引用"
     },
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
-      "symbol": "test_pipeline_writes_four_state_on_non_acceptable._PR",
-      "line": 296,
-      "end": 298,
+      "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop._PR",
+      "line": 297,
+      "end": 299,
       "kind": "class",
       "ancestors": [
-        "test_pipeline_writes_four_state_on_non_acceptable"
+        "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop"
       ],
       "ids": [
         "F26.029"
       ],
-      "mapping": "继承所属父函数/类的功能"
+      "mapping": "直接引用"
     },
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
-      "symbol": "test_pipeline_writes_four_state_on_non_acceptable._FakeRefiner",
-      "line": 303,
-      "end": 316,
-      "kind": "class",
-      "ancestors": [
-        "test_pipeline_writes_four_state_on_non_acceptable"
-      ],
-      "ids": [
-        "F26.029"
-      ],
-      "mapping": "继承所属父函数/类的功能"
-    },
-    {
-      "file": "tests/scripts/test_a2_a3_fixes.py",
-      "symbol": "test_pipeline_writes_four_state_on_non_acceptable._FakeRefiner.refine",
+      "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop._FakeRefiner",
       "line": 304,
-      "end": 316,
+      "end": 317,
+      "kind": "class",
+      "ancestors": [
+        "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop"
+      ],
+      "ids": [
+        "F26.029"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_a2_a3_fixes.py",
+      "symbol": "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop._FakeRefiner.refine",
+      "line": 305,
+      "end": 317,
       "kind": "function",
       "ancestors": [
-        "test_pipeline_writes_four_state_on_non_acceptable",
+        "test_pipeline_rejection_only_changes_quality_for_the_assessed_crop",
         "_FakeRefiner"
       ],
       "ids": [
         "F26.029"
       ],
-      "mapping": "继承所属父函数/类的功能"
+      "mapping": "直接引用"
     },
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "_extract_frames",
-      "line": 341,
-      "end": 352,
+      "line": 345,
+      "end": 356,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28492,8 +28759,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "_union",
-      "line": 355,
-      "end": 361,
+      "line": 359,
+      "end": 365,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28504,8 +28771,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_two_captions_two_contents_pair_one_to_one",
-      "line": 364,
-      "end": 384,
+      "line": 368,
+      "end": 388,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28516,8 +28783,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_layout_caption_fallback_filters_by_kind",
-      "line": 387,
-      "end": 435,
+      "line": 391,
+      "end": 439,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28528,8 +28795,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_prefers_maximum_cardinality",
-      "line": 438,
-      "end": 500,
+      "line": 442,
+      "end": 504,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28540,8 +28807,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_prefers_maximum_cardinality._Cand",
-      "line": 445,
-      "end": 451,
+      "line": 449,
+      "end": 455,
       "kind": "class",
       "ancestors": [
         "test_matching_prefers_maximum_cardinality"
@@ -28554,8 +28821,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_prefers_maximum_cardinality._pr",
-      "line": 453,
-      "end": 458,
+      "line": 457,
+      "end": 462,
       "kind": "function",
       "ancestors": [
         "test_matching_prefers_maximum_cardinality"
@@ -28568,8 +28835,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_truncation_flags_text_cut_even_with_objects_kept",
-      "line": 503,
-      "end": 521,
+      "line": 507,
+      "end": 525,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28580,8 +28847,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_multi_frame_keeps_figure_whose_caption_is_layout_only",
-      "line": 524,
-      "end": 554,
+      "line": 528,
+      "end": 558,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28592,8 +28859,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_uses_caption_identity_over_content_iou",
-      "line": 557,
-      "end": 597,
+      "line": 561,
+      "end": 601,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28604,8 +28871,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_uses_caption_identity_over_content_iou._Cand",
-      "line": 569,
-      "end": 573,
+      "line": 573,
+      "end": 577,
       "kind": "class",
       "ancestors": [
         "test_matching_uses_caption_identity_over_content_iou"
@@ -28618,8 +28885,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_uses_caption_identity_over_content_iou._entry",
-      "line": 575,
-      "end": 577,
+      "line": 579,
+      "end": 581,
       "kind": "function",
       "ancestors": [
         "test_matching_uses_caption_identity_over_content_iou"
@@ -28632,8 +28899,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_optimal_assignment_stays_exact_above_twelve_frames",
-      "line": 600,
-      "end": 614,
+      "line": 604,
+      "end": 618,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28644,8 +28911,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_layout_caption_fallback_is_per_page",
-      "line": 617,
-      "end": 636,
+      "line": 621,
+      "end": 640,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28656,8 +28923,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_refinement_skips_no_refine_idents",
-      "line": 639,
-      "end": 704,
+      "line": 643,
+      "end": 708,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28668,8 +28935,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_refinement_skips_no_refine_idents._Cand",
-      "line": 648,
-      "end": 652,
+      "line": 652,
+      "end": 656,
       "kind": "class",
       "ancestors": [
         "test_refinement_skips_no_refine_idents"
@@ -28682,8 +28949,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_refinement_skips_no_refine_idents._rec",
-      "line": 654,
-      "end": 659,
+      "line": 658,
+      "end": 663,
       "kind": "function",
       "ancestors": [
         "test_refinement_skips_no_refine_idents"
@@ -28696,8 +28963,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_refinement_skips_no_refine_idents._entry",
-      "line": 663,
-      "end": 665,
+      "line": 667,
+      "end": 669,
       "kind": "function",
       "ancestors": [
         "test_refinement_skips_no_refine_idents"
@@ -28710,8 +28977,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_refinement_skips_no_refine_idents._FakeRefiner",
-      "line": 671,
-      "end": 676,
+      "line": 675,
+      "end": 680,
       "kind": "class",
       "ancestors": [
         "test_refinement_skips_no_refine_idents"
@@ -28724,8 +28991,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_refinement_skips_no_refine_idents._FakeRefiner.refine",
-      "line": 672,
-      "end": 676,
+      "line": 676,
+      "end": 680,
       "kind": "function",
       "ancestors": [
         "test_refinement_skips_no_refine_idents",
@@ -28739,8 +29006,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_maximizes_iou_sum_within_cardinality",
-      "line": 707,
-      "end": 764,
+      "line": 711,
+      "end": 768,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28751,8 +29018,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_maximizes_iou_sum_within_cardinality._Cand",
-      "line": 719,
-      "end": 723,
+      "line": 723,
+      "end": 727,
       "kind": "class",
       "ancestors": [
         "test_matching_maximizes_iou_sum_within_cardinality"
@@ -28765,8 +29032,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_maximizes_iou_sum_within_cardinality._iou",
-      "line": 735,
-      "end": 740,
+      "line": 739,
+      "end": 744,
       "kind": "function",
       "ancestors": [
         "test_matching_maximizes_iou_sum_within_cardinality"
@@ -28779,8 +29046,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_untyped_caption_not_shared_across_kinds_on_mixed_page",
-      "line": 767,
-      "end": 804,
+      "line": 771,
+      "end": 808,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28791,8 +29058,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_confirmed_edge_not_evicted_by_geometric_match",
-      "line": 807,
-      "end": 845,
+      "line": 811,
+      "end": 849,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28803,8 +29070,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_confirmed_edge_not_evicted_by_geometric_match._Cand",
-      "line": 818,
-      "end": 822,
+      "line": 822,
+      "end": 826,
       "kind": "class",
       "ancestors": [
         "test_confirmed_edge_not_evicted_by_geometric_match"
@@ -28817,8 +29084,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_confirmed_edge_not_evicted_by_geometric_match._entry",
-      "line": 824,
-      "end": 826,
+      "line": 828,
+      "end": 830,
       "kind": "function",
       "ancestors": [
         "test_confirmed_edge_not_evicted_by_geometric_match"
@@ -28831,8 +29098,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_prefers_maximum_cardinality_over_single_high_iou",
-      "line": 848,
-      "end": 883,
+      "line": 852,
+      "end": 887,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -28843,8 +29110,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_prefers_maximum_cardinality_over_single_high_iou._Cand",
-      "line": 856,
-      "end": 860,
+      "line": 860,
+      "end": 864,
       "kind": "class",
       "ancestors": [
         "test_matching_prefers_maximum_cardinality_over_single_high_iou"
@@ -28857,8 +29124,8 @@
     {
       "file": "tests/scripts/test_a2_a3_fixes.py",
       "symbol": "test_matching_prefers_maximum_cardinality_over_single_high_iou._entry",
-      "line": 862,
-      "end": 864,
+      "line": 866,
+      "end": 868,
       "kind": "function",
       "ancestors": [
         "test_matching_prefers_maximum_cardinality_over_single_high_iou"
@@ -29198,7 +29465,7 @@
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 1047,
+      "end": 1050,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -29469,7 +29736,7 @@
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_reuse_existing_rejects_other_pdf",
       "line": 423,
-      "end": 466,
+      "end": 469,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29480,8 +29747,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_reuse_existing_rejects_same_name_changed_pdf_and_missing_hash",
-      "line": 469,
-      "end": 497,
+      "line": 472,
+      "end": 500,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29492,8 +29759,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_reuse_existing_rejects_unreadable_index",
-      "line": 500,
-      "end": 514,
+      "line": 503,
+      "end": 517,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29504,8 +29771,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_preset_respects_abbreviated_flag",
-      "line": 521,
-      "end": 544,
+      "line": 524,
+      "end": 547,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29516,8 +29783,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_running_margin_detection_symmetric_above_below",
-      "line": 551,
-      "end": 582,
+      "line": 554,
+      "end": 585,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29528,8 +29795,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_neighbor_caption_inside_clip_blocks_expansion",
-      "line": 585,
-      "end": 617,
+      "line": 588,
+      "end": 620,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29540,8 +29807,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_run_all_detects_unregistered_suite",
-      "line": 624,
-      "end": 637,
+      "line": 627,
+      "end": 640,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29552,8 +29819,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_golden_direct_entry_rejects_same_batch_self_comparison",
-      "line": 640,
-      "end": 664,
+      "line": 643,
+      "end": 667,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29564,8 +29831,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_legacy_rejected_not_promoted_by_refiner",
-      "line": 671,
-      "end": 719,
+      "line": 674,
+      "end": 722,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29576,8 +29843,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_legacy_rejected_not_promoted_by_refiner._Cand",
-      "line": 697,
-      "end": 699,
+      "line": 700,
+      "end": 702,
       "kind": "class",
       "ancestors": [
         "test_legacy_rejected_not_promoted_by_refiner"
@@ -29590,8 +29857,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_legacy_rejected_not_promoted_by_refiner._Cand.__init__",
-      "line": 698,
-      "end": 699,
+      "line": 701,
+      "end": 702,
       "kind": "function",
       "ancestors": [
         "test_legacy_rejected_not_promoted_by_refiner",
@@ -29605,8 +29872,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_never_slice_adjacent_text",
-      "line": 722,
-      "end": 751,
+      "line": 725,
+      "end": 754,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29617,8 +29884,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_never_slice_adjacent_text._Page",
-      "line": 730,
-      "end": 734,
+      "line": 733,
+      "end": 737,
       "kind": "class",
       "ancestors": [
         "test_border_rules_never_slice_adjacent_text"
@@ -29631,8 +29898,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_never_slice_adjacent_text._Page.get_drawings",
-      "line": 733,
-      "end": 734,
+      "line": 736,
+      "end": 737,
       "kind": "function",
       "ancestors": [
         "test_border_rules_never_slice_adjacent_text",
@@ -29646,8 +29913,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_short_bold_fragments_are_not_markdown_headings",
-      "line": 754,
-      "end": 765,
+      "line": 757,
+      "end": 768,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29658,8 +29925,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_full_width_table_clip_stays_in_caption_column",
-      "line": 768,
-      "end": 784,
+      "line": 771,
+      "end": 787,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29670,8 +29937,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_do_not_slice_line_that_already_crosses_clip",
-      "line": 787,
-      "end": 809,
+      "line": 790,
+      "end": 812,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29682,8 +29949,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_do_not_slice_line_that_already_crosses_clip._Page",
-      "line": 795,
-      "end": 799,
+      "line": 798,
+      "end": 802,
       "kind": "class",
       "ancestors": [
         "test_border_rules_do_not_slice_line_that_already_crosses_clip"
@@ -29696,8 +29963,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_do_not_slice_line_that_already_crosses_clip._Page.get_drawings",
-      "line": 798,
-      "end": 799,
+      "line": 801,
+      "end": 802,
       "kind": "function",
       "ancestors": [
         "test_border_rules_do_not_slice_line_that_already_crosses_clip",
@@ -29711,8 +29978,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_keep_rule_when_text_overlaps_stroke",
-      "line": 812,
-      "end": 828,
+      "line": 815,
+      "end": 831,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29723,8 +29990,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_keep_rule_when_text_overlaps_stroke._Page",
-      "line": 816,
-      "end": 820,
+      "line": 819,
+      "end": 823,
       "kind": "class",
       "ancestors": [
         "test_border_rules_keep_rule_when_text_overlaps_stroke"
@@ -29737,8 +30004,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_keep_rule_when_text_overlaps_stroke._Page.get_drawings",
-      "line": 819,
-      "end": 820,
+      "line": 822,
+      "end": 823,
       "kind": "function",
       "ancestors": [
         "test_border_rules_keep_rule_when_text_overlaps_stroke",
@@ -29752,8 +30019,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_do_not_swallow_tall_body_to_keep_rule",
-      "line": 831,
-      "end": 846,
+      "line": 834,
+      "end": 849,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29764,8 +30031,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_do_not_swallow_tall_body_to_keep_rule._Page",
-      "line": 835,
-      "end": 839,
+      "line": 838,
+      "end": 842,
       "kind": "class",
       "ancestors": [
         "test_border_rules_do_not_swallow_tall_body_to_keep_rule"
@@ -29778,8 +30045,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_do_not_swallow_tall_body_to_keep_rule._Page.get_drawings",
-      "line": 838,
-      "end": 839,
+      "line": 841,
+      "end": 842,
       "kind": "function",
       "ancestors": [
         "test_border_rules_do_not_swallow_tall_body_to_keep_rule",
@@ -29793,8 +30060,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_follow_overlapping_short_notes",
-      "line": 849,
-      "end": 866,
+      "line": 852,
+      "end": 869,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29805,8 +30072,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_follow_overlapping_short_notes._Page",
-      "line": 853,
-      "end": 857,
+      "line": 856,
+      "end": 860,
       "kind": "class",
       "ancestors": [
         "test_border_rules_follow_overlapping_short_notes"
@@ -29819,8 +30086,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_follow_overlapping_short_notes._Page.get_drawings",
-      "line": 856,
-      "end": 857,
+      "line": 859,
+      "end": 860,
       "kind": "function",
       "ancestors": [
         "test_border_rules_follow_overlapping_short_notes",
@@ -29834,8 +30101,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_top_edge_keeps_rule_when_text_overlaps_stroke",
-      "line": 869,
-      "end": 885,
+      "line": 872,
+      "end": 888,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29846,8 +30113,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_top_edge_keeps_rule_when_text_overlaps_stroke._Page",
-      "line": 873,
-      "end": 877,
+      "line": 876,
+      "end": 880,
       "kind": "class",
       "ancestors": [
         "test_border_rules_top_edge_keeps_rule_when_text_overlaps_stroke"
@@ -29860,8 +30127,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_top_edge_keeps_rule_when_text_overlaps_stroke._Page.get_drawings",
-      "line": 876,
-      "end": 877,
+      "line": 879,
+      "end": 880,
       "kind": "function",
       "ancestors": [
         "test_border_rules_top_edge_keeps_rule_when_text_overlaps_stroke",
@@ -29875,8 +30142,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_fallback_to_clip_on_degenerate_intersection",
-      "line": 888,
-      "end": 906,
+      "line": 891,
+      "end": 909,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29887,8 +30154,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_fallback_to_clip_on_degenerate_intersection._Page",
-      "line": 897,
-      "end": 901,
+      "line": 900,
+      "end": 904,
       "kind": "class",
       "ancestors": [
         "test_border_rules_fallback_to_clip_on_degenerate_intersection"
@@ -29901,8 +30168,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_border_rules_fallback_to_clip_on_degenerate_intersection._Page.get_drawings",
-      "line": 900,
-      "end": 901,
+      "line": 903,
+      "end": 904,
       "kind": "function",
       "ancestors": [
         "test_border_rules_fallback_to_clip_on_degenerate_intersection",
@@ -29916,8 +30183,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_exported_attention_and_kimi_visual_boundaries",
-      "line": 909,
-      "end": 934,
+      "line": 912,
+      "end": 937,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29928,8 +30195,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_cross_kind_overlap_marked",
-      "line": 941,
-      "end": 994,
+      "line": 944,
+      "end": 997,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29940,8 +30207,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_cross_kind_overlap_marked._rec",
-      "line": 950,
-      "end": 954,
+      "line": 953,
+      "end": 957,
       "kind": "function",
       "ancestors": [
         "test_cross_kind_overlap_marked"
@@ -29954,8 +30221,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_cross_kind_overlap_reported_in_payload",
-      "line": 997,
-      "end": 1005,
+      "line": 1000,
+      "end": 1008,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -29966,8 +30233,8 @@
     {
       "file": "tests/scripts/test_bugfix_20260928.py",
       "symbol": "test_update_golden_writes_to_a_separate_batch",
-      "line": 1008,
-      "end": 1047,
+      "line": 1011,
+      "end": 1050,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -32071,7 +32338,7 @@
       "file": "tests/scripts/test_caption_anchor_quality.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 2440,
+      "end": 2495,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -33185,6 +33452,91 @@
       "mapping": "直接引用"
     },
     {
+      "file": "tests/scripts/test_caption_anchor_quality.py",
+      "symbol": "test_figure_title_recovery_skips_cross_column_author_contact_line",
+      "line": 2443,
+      "end": 2453,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_caption_anchor_quality.py",
+      "symbol": "test_table_far_side_protects_abbreviated_header_with_same_row_cell",
+      "line": 2463,
+      "end": 2479,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_caption_anchor_quality.py",
+      "symbol": "test_figure_baseline_does_not_stop_at_metric_with_at_sign",
+      "line": 2483,
+      "end": 2495,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_caption_inventory_inline_reference_20261201.py",
+      "symbol": "<module>",
+      "line": 1,
+      "end": 89,
+      "kind": "module",
+      "ancestors": [],
+      "ids": [
+        "F26.036",
+        "F26.052"
+      ],
+      "mapping": "所在文件的功能归属（不是独立功能）"
+    },
+    {
+      "file": "tests/scripts/test_caption_inventory_inline_reference_20261201.py",
+      "symbol": "_insert_fragments",
+      "line": 24,
+      "end": 29,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.036"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_caption_inventory_inline_reference_20261201.py",
+      "symbol": "test_inventory_omits_split_inline_references",
+      "line": 39,
+      "end": 67,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_caption_inventory_inline_reference_20261201.py",
+      "symbol": "test_inventory_keeps_genuine_caption_with_nearby_body",
+      "line": 79,
+      "end": 89,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
       "file": "tests/scripts/test_chk103_fixes_20261201.py",
       "symbol": "<module>",
       "line": 1,
@@ -33736,6 +34088,67 @@
       "ancestors": [],
       "ids": [
         "F26.043"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+      "symbol": "<module>",
+      "line": 1,
+      "end": 96,
+      "kind": "module",
+      "ancestors": [],
+      "ids": [
+        "F26.036",
+        "F26.052"
+      ],
+      "mapping": "所在文件的功能归属（不是独立功能）"
+    },
+    {
+      "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+      "symbol": "_write_case_images",
+      "line": 22,
+      "end": 29,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.036"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+      "symbol": "test_legacy_formal_index_pairs_continued_tables_correctly",
+      "line": 32,
+      "end": 61,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+      "symbol": "test_formal_index_preserves_explicit_numbers_and_stable_same_page_order",
+      "line": 64,
+      "end": 83,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_eval_legacy_occurrence_20261201.py",
+      "symbol": "test_experimental_predictions_keep_existing_occurrence_defaults",
+      "line": 87,
+      "end": 96,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
       ],
       "mapping": "直接引用"
     },
@@ -38118,7 +38531,7 @@
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "<module>",
       "line": 1,
-      "end": 682,
+      "end": 730,
       "kind": "module",
       "ancestors": [],
       "ids": [
@@ -38184,9 +38597,21 @@
     },
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
-      "symbol": "test_cross_kind_caption_limits_figure_and_table",
+      "symbol": "test_far_side_body_trim_keeps_sentence_like_multi_column_header",
       "line": 45,
-      "end": 62,
+      "end": 57,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_real_layout_regressions_20260929.py",
+      "symbol": "test_cross_kind_caption_limits_figure_and_table",
+      "line": 60,
+      "end": 77,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38197,8 +38622,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_confirmed_table_width_survives_generic_x_refinement",
-      "line": 65,
-      "end": 71,
+      "line": 80,
+      "end": 86,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38209,8 +38634,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_width_restore_requires_content_outside_compact_table",
-      "line": 74,
-      "end": 79,
+      "line": 89,
+      "end": 94,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38221,8 +38646,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_width_restore_recovers_cells_even_above_old_ratio",
-      "line": 82,
-      "end": 89,
+      "line": 97,
+      "end": 104,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38233,8 +38658,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_direction_does_not_join_prose_from_two_columns",
-      "line": 92,
-      "end": 107,
+      "line": 107,
+      "end": 122,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38245,8 +38670,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_scan_background_is_not_a_local_object",
-      "line": 110,
-      "end": 118,
+      "line": 125,
+      "end": 133,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38257,8 +38682,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_neighbor_caption_index_includes_continuation",
-      "line": 121,
-      "end": 129,
+      "line": 136,
+      "end": 144,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38269,8 +38694,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_tall_factor_matrix_preserves_last_row",
-      "line": 132,
-      "end": 154,
+      "line": 147,
+      "end": 169,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38281,8 +38706,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_scan_preflight_warns_about_ocr_text",
-      "line": 157,
-      "end": 170,
+      "line": 172,
+      "end": 185,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38293,8 +38718,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_column_table_rules_exclude_adjacent_figure",
-      "line": 173,
-      "end": 179,
+      "line": 188,
+      "end": 194,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38305,8 +38730,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_grouped_rules_do_not_cut_cross_column_cells",
-      "line": 182,
-      "end": 200,
+      "line": 197,
+      "end": 215,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38317,8 +38742,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_far_side_trim_keeps_ink_band_on_scan_pages",
-      "line": 203,
-      "end": 222,
+      "line": 218,
+      "end": 237,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38329,8 +38754,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_far_side_trim_keeps_ink_band_on_scan_pages.probe",
-      "line": 211,
-      "end": 212,
+      "line": 226,
+      "end": 227,
       "kind": "function",
       "ancestors": [
         "test_far_side_trim_keeps_ink_band_on_scan_pages"
@@ -38343,8 +38768,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "_block_with_lines",
-      "line": 225,
-      "end": 234,
+      "line": 240,
+      "end": 249,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38355,8 +38780,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_body_citation_sentence_not_merged_into_tall_caption",
-      "line": 237,
-      "end": 251,
+      "line": 252,
+      "end": 266,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38367,8 +38792,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_tall_genuine_caption_still_merges",
-      "line": 254,
-      "end": 267,
+      "line": 269,
+      "end": 282,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38379,8 +38804,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_two_line_caption_still_merges",
-      "line": 270,
-      "end": 279,
+      "line": 285,
+      "end": 294,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38391,18 +38816,6 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_snap_reclaims_glyph_box_tail_below_clip",
-      "line": 282,
-      "end": 294,
-      "kind": "function",
-      "ancestors": [],
-      "ids": [
-        "F26.022"
-      ],
-      "mapping": "直接引用"
-    },
-    {
-      "file": "tests/scripts/test_real_layout_regressions_20260929.py",
-      "symbol": "test_snap_far_side_can_grow_but_caption_side_clamped_above",
       "line": 297,
       "end": 309,
       "kind": "function",
@@ -38414,7 +38827,7 @@
     },
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
-      "symbol": "test_snap_far_side_can_grow_but_caption_side_clamped_below",
+      "symbol": "test_snap_far_side_can_grow_but_caption_side_clamped_above",
       "line": 312,
       "end": 324,
       "kind": "function",
@@ -38426,9 +38839,21 @@
     },
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
-      "symbol": "test_snap_ignores_mostly_outside_neighbor_lines",
+      "symbol": "test_snap_far_side_can_grow_but_caption_side_clamped_below",
       "line": 327,
-      "end": 333,
+      "end": 339,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.022"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_real_layout_regressions_20260929.py",
+      "symbol": "test_snap_ignores_mostly_outside_neighbor_lines",
+      "line": 342,
+      "end": 348,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38439,8 +38864,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_snap_ignores_lines_needing_large_growth",
-      "line": 336,
-      "end": 342,
+      "line": 351,
+      "end": 357,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38451,8 +38876,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_title_recovery_stops_at_wrapped_body_pair",
-      "line": 345,
-      "end": 360,
+      "line": 360,
+      "end": 375,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38463,8 +38888,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_title_recovery_keeps_kimi_internal_annotation",
-      "line": 363,
-      "end": 373,
+      "line": 378,
+      "end": 388,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38474,9 +38899,33 @@
     },
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
+      "symbol": "test_title_recovery_excludes_author_email_but_keeps_chart_title",
+      "line": 391,
+      "end": 403,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_real_layout_regressions_20260929.py",
+      "symbol": "test_author_email_block_limits_figure_baseline",
+      "line": 406,
+      "end": 421,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_recover_label_columns_on_objectless_page",
-      "line": 376,
-      "end": 389,
+      "line": 424,
+      "end": 437,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38487,8 +38936,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_recover_noop_without_candidates",
-      "line": 392,
-      "end": 398,
+      "line": 440,
+      "end": 446,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38499,8 +38948,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_degenerate_ocr_block_does_not_bound_baseline",
-      "line": 401,
-      "end": 421,
+      "line": 449,
+      "end": 469,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38511,8 +38960,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_degenerate_ocr_block_does_not_bound_baseline.block",
-      "line": 405,
-      "end": 411,
+      "line": 453,
+      "end": 459,
       "kind": "function",
       "ancestors": [
         "test_degenerate_ocr_block_does_not_bound_baseline"
@@ -38525,8 +38974,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "_scan_page_with_graphic",
-      "line": 428,
-      "end": 443,
+      "line": 476,
+      "end": 491,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38537,8 +38986,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_top_caption_scan_crop_contains_graphic",
-      "line": 446,
-      "end": 454,
+      "line": 494,
+      "end": 502,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38549,8 +38998,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_bottom_caption_scan_crop_still_reads_above",
-      "line": 457,
-      "end": 465,
+      "line": 505,
+      "end": 513,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38561,8 +39010,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "_cross_column_lines",
-      "line": 477,
-      "end": 484,
+      "line": 525,
+      "end": 532,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38573,8 +39022,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_full_width_table_with_wrapped_cells_blocks_generic_column_inference",
-      "line": 487,
-      "end": 494,
+      "line": 535,
+      "end": 542,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38585,8 +39034,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_two_column_body_text_still_allows_generic_column_inference",
-      "line": 497,
-      "end": 506,
+      "line": 545,
+      "end": 554,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38597,8 +39046,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_narrow_caption_column_clip_allows_generic_column_inference",
-      "line": 509,
-      "end": 515,
+      "line": 557,
+      "end": 563,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38609,8 +39058,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_page_centered_caption_never_marks_cross_column_table",
-      "line": 518,
-      "end": 526,
+      "line": 566,
+      "end": 574,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38621,8 +39070,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "_write_reconstructed_paradise_page9",
-      "line": 529,
-      "end": 570,
+      "line": 577,
+      "end": 618,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38633,8 +39082,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "_paradise_page9_pdf",
-      "line": 573,
-      "end": 581,
+      "line": 621,
+      "end": 629,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38645,8 +39094,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_paradise_page9_table7_stays_in_left_column",
-      "line": 584,
-      "end": 610,
+      "line": 632,
+      "end": 658,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38657,8 +39106,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_autocrop_rejection_log_states_real_reason",
-      "line": 613,
-      "end": 659,
+      "line": 661,
+      "end": 707,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -38669,8 +39118,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_autocrop_rejection_log_states_real_reason._Recorder",
-      "line": 630,
-      "end": 632,
+      "line": 678,
+      "end": 680,
       "kind": "class",
       "ancestors": [
         "test_autocrop_rejection_log_states_real_reason"
@@ -38683,8 +39132,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_autocrop_rejection_log_states_real_reason._Recorder.emit",
-      "line": 631,
-      "end": 632,
+      "line": 679,
+      "end": 680,
       "kind": "function",
       "ancestors": [
         "test_autocrop_rejection_log_states_real_reason",
@@ -38698,8 +39147,8 @@
     {
       "file": "tests/scripts/test_real_layout_regressions_20260929.py",
       "symbol": "test_paradise_page9_width_restore_ignores_right_column_prose",
-      "line": 662,
-      "end": 682,
+      "line": 710,
+      "end": 730,
       "kind": "function",
       "ancestors": [],
       "ids": [
@@ -40809,6 +41258,107 @@
       "ancestors": [],
       "ids": [
         "F26.022"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_summary_text_identity_20261201.py",
+      "symbol": "<module>",
+      "line": 1,
+      "end": 123,
+      "kind": "module",
+      "ancestors": [],
+      "ids": [
+        "F26.036",
+        "F26.052"
+      ],
+      "mapping": "所在文件的功能归属（不是独立功能）"
+    },
+    {
+      "file": "tests/scripts/test_summary_text_identity_20261201.py",
+      "symbol": "_prepare_summary",
+      "line": 19,
+      "end": 35,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.036"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_summary_text_identity_20261201.py",
+      "symbol": "test_summary_reuse_checks_whole_text_despite_shared_header_and_basename",
+      "line": 39,
+      "end": 68,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_summary_text_identity_20261201.py",
+      "symbol": "test_summary_index_records_full_prepared_text_hash",
+      "line": 71,
+      "end": 75,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_summary_text_identity_20261201.py",
+      "symbol": "test_summary_preparation_fails_when_text_cannot_be_written",
+      "line": 78,
+      "end": 97,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_summary_text_identity_20261201.py",
+      "symbol": "test_summary_preparation_fails_when_text_cannot_be_written.fail_open",
+      "line": 88,
+      "end": 91,
+      "kind": "function",
+      "ancestors": [
+        "test_summary_preparation_fails_when_text_cannot_be_written"
+      ],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_summary_text_identity_20261201.py",
+      "symbol": "test_summary_preparation_does_not_publish_an_index_when_source_changes",
+      "line": 100,
+      "end": 123,
+      "kind": "function",
+      "ancestors": [],
+      "ids": [
+        "F26.052"
+      ],
+      "mapping": "直接引用"
+    },
+    {
+      "file": "tests/scripts/test_summary_text_identity_20261201.py",
+      "symbol": "test_summary_preparation_does_not_publish_an_index_when_source_changes.replace_source_after_writing_text",
+      "line": 113,
+      "end": 117,
+      "kind": "function",
+      "ancestors": [
+        "test_summary_preparation_does_not_publish_an_index_when_source_changes"
+      ],
+      "ids": [
+        "F26.052"
       ],
       "mapping": "直接引用"
     },

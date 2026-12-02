@@ -13,7 +13,7 @@ except ImportError:
     fitz = None  # type: ignore
 
 from .direction import captions_share_column
-from .text_trim import _looks_like_short_figure_label
+from .text_trim import AUTHOR_EMAIL_RE, _looks_like_short_figure_label
 
 
 def trim_far_side_noise_before_content(
@@ -288,6 +288,10 @@ def expand_clip_to_nearby_figure_title(
             if not txt:
                 continue
             if font_size > max_title_font_size:
+                continue
+            # 论文首页独立的作者联络行容易被当作图内标题向外恢复。
+            # 精确识别邮箱地址，保留 Precision@top5 一类图内标题。
+            if AUTHOR_EMAIL_RE.fullmatch(txt):
                 continue
             if (_is_body_tail_fragment(txt) or len(txt) > 100
                     or _is_wrapped_body_line(line_rect, font_size)

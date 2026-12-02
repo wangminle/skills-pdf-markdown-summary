@@ -41,6 +41,7 @@ from lib.figure_contexts import build_figure_contexts
 from lib.layout_model import should_enable_layout_driven
 from lib.models import AttachmentRecord, DocumentLayoutModel, GatheredText
 from lib.output import (
+    _pdf_content_hash16,
     load_owned_prunable_images,
     snapshot_prunable_images,
     prune_unindexed_images,
@@ -344,6 +345,11 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
             logger.error(problem)
         return 2
 
+    source_hash = _pdf_content_hash16(pdf_path)
+    if source_hash is None:
+        logger.error(f"无法读取源 PDF: {pdf_path}")
+        return 1
+
     run_id = configure_logging(level=args.log_level, log_file=args.log_file, log_jsonl=args.log_jsonl)
 
     try:
@@ -366,7 +372,10 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
         logger.error(f"PDF validation failed: {validation.errors}")
         return 1
 
-    try_extract_text(pdf_path, out_text)
+    text_sha256 = _text_extract.write_extracted_plain_text(pdf_path, out_text)
+    if text_sha256 is None:
+        logger.error(f"无法写出纯文本: {out_text}")
+        return 2
 
     layout_model: Optional[DocumentLayoutModel] = None
     enable_layout = False
@@ -691,6 +700,8 @@ def main_modular(argv: Optional[List[str]] = None) -> int:
             validation=validation,
             inventory=inventory,
             text_file=out_text,
+            text_sha256=text_sha256,
+            expected_pdf_hash16=source_hash,
         )
     except OSError as e:
         logger.error(f"写入输出文件失败: {e}")

@@ -2438,3 +2438,58 @@ def test_bare_figure_caption_keeps_below_without_above_object() -> None:
         clip_height=400.0,
     )
     assert direction == "below"
+
+
+def test_figure_title_recovery_skips_cross_column_author_contact_line() -> None:
+    original = fitz.Rect(26, 0, 586, 299)
+    clip = fitz.Rect(302, 208, 552, 303)
+    title = (fitz.Rect(356, 207, 500, 215), 8, "Precision@top5")
+    byline = (fitz.Rect(195, 185, 400, 202), 10, "{ada, grace, linus}@example.org")
+
+    with_title = expand_clip_to_nearby_figure_title(
+        original, clip, [title, byline], "above", page_rect=fitz.Rect(0, 0, 612, 792)
+    )
+    assert byline[0].y1 < with_title.y0
+    assert with_title.y0 == title[0].y0 - 4
+
+
+@pytest.mark.parametrize(
+    ("wide_text", "keeps_header"),
+    [
+        ("Train FLOPs Params CoLA SST MRPC STS QQP MNLI QNLI RTE Avg.", True),
+        ("This paragraph describes the chosen models and the remaining limitations.", False),
+    ],
+)
+def test_table_far_side_protects_abbreviated_header_with_same_row_cell(
+    wide_text: str, keeps_header: bool
+) -> None:
+    from lib.table_refine import trim_table_clip_far_side_body
+
+    clip = fitz.Rect(103, 80, 509, 184)
+    caption = fitz.Rect(108, 190, 504, 213)
+    rows = [
+        (fitz.Rect(110, 86, 125, 95), 9, "ID"),
+        (fitz.Rect(183, 86, 499, 95), 9, wide_text),
+        (fitz.Rect(110, 101, 135, 111), 9, "BERT"),
+        (fitz.Rect(183, 101, 499, 111), 9, "Score 60.6 93.2 88.0 90.0"),
+    ]
+
+    result = trim_table_clip_far_side_body(clip, caption, rows, "above")
+
+    assert result.y0 == (clip.y0 if keeps_header else 99)
+
+
+@pytest.mark.parametrize("metric", ["Precision@top5", "Recall@10"])
+def test_figure_baseline_does_not_stop_at_metric_with_at_sign(metric: str) -> None:
+    from types import SimpleNamespace
+
+    clip = fitz.Rect(20, 0, 592, 300)
+    caption = fitz.Rect(309, 305, 545, 347)
+    label = SimpleNamespace(
+        bbox=fitz.Rect(315, 194, 455, 206),
+        block_type="paragraph_group",
+        column=1,
+        units=[SimpleNamespace(text=metric)],
+    )
+
+    assert limit_clip_by_text_blocks(clip, caption, "above", [label]) == clip

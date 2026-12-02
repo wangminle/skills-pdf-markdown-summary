@@ -1858,6 +1858,23 @@ def trim_table_clip_far_side_body(
     note_rects = _table_note_rects(clip, text_lines)
     questionnaire = looks_like_questionnaire_rows(clip, text_lines)
 
+    def _has_sibling_cell(rect: Any) -> bool:
+        for other, _font_size, text in text_lines:
+            other_inter = other & clip
+            if (
+                other_inter.width < max(6.0, clip.width * 0.03)
+                or other_inter.height <= 0
+                or not _is_short_table_header_label(text)
+            ):
+                continue
+            horizontal_overlap = min(rect.x1, other_inter.x1) - max(rect.x0, other_inter.x0)
+            if horizontal_overlap > 0.5:
+                continue
+            vertical_overlap = min(rect.y1, other_inter.y1) - max(rect.y0, other_inter.y0)
+            if vertical_overlap >= 0.65 * min(rect.height, other_inter.height):
+                return True
+        return False
+
     def _is_body(text: str, rect: Any) -> bool:
         if any((rect & note).get_area() >= 0.9 * rect.get_area() for note in note_rects):
             return False
@@ -1873,7 +1890,12 @@ def trim_table_clip_far_side_body(
             or len(words) > 16
             or (len(txt) > 50 and txt.rstrip().endswith((".", "。", "!", "?", "；", ";")))
         )
-        return wide and sentence_like
+        if not wide or not sentence_like:
+            return False
+        # 一行多个指标名可能以 Avg. 结尾，形似正文。同高的独立短单元格
+        # 与指标名的大小写形态同时成立，才把该行保留为表头。
+        title_words = sum(word[0].isupper() for word in words)
+        return not (title_words >= len(words) * 2 / 3 and _has_sibling_cell(rect))
 
     if direction == "below":
         first_body = None

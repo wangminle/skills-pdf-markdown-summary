@@ -14,6 +14,7 @@ except ImportError:
 
 from .direction import captions_share_column
 from .models import DrawItem
+from .text_trim import AUTHOR_EMAIL_RE
 
 
 def limit_clip_by_text_blocks(
@@ -127,6 +128,8 @@ def limit_clip_by_text_blocks(
         numeric_count = len(re.findall(r"\d+(?:\.\d+)?%?|[-–]|/", text))
         block_type = _block_type(item)
         if not text and not block_type:
+            return True
+        if AUTHOR_EMAIL_RE.search(text):
             return True
         if numeric_count >= 2 and width_ratio <= 0.75:
             return False

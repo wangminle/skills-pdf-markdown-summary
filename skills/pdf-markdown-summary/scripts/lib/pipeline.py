@@ -664,7 +664,7 @@ def run_refinement_pipeline(
                 q_review = q_status in (STATUS_REVIEW_REQUIRED, STATUS_REJECTED)
 
                 def _apply_quality_meta(target_status: str, extra_warnings: Optional[List[str]] = None) -> None:
-                    """四态元数据始终写回 record（几何是否覆盖另议）。"""
+                    """将适用于实际截图的四态元数据写回 record。"""
                     warns = list(extra_warnings or [])
                     # 合并去重
                     merged = list(dict.fromkeys(list(rec.warnings) + q_warnings + warns))
@@ -776,16 +776,17 @@ def run_refinement_pipeline(
                             rec_record.reason = "applied (no rerender, no out_path)"
                             report.applied += 1
                 else:
-                    # 非 acceptable：几何保留 legacy，但质量状态必须如实写回。
-                    # ADJ-020 的「合格默认裁剪被降级」根因在精修侧：质量要按
-                    # legacy 边界守卫之后的 baseline_bbox 评估（见 refiners/
-                    # figure.py、table.py）。这里不能无条件保留 accepted——
-                    # 假精修/默认精修给出的内容级否决（文本污染等）必须落成
-                    # review_required，否则资产会被静默插入正文。
+                    # 质量判断属于受检截图。精修框未采用时，只有它与旧框相同，
+                    # 才允许把内容污染等负面证据写回实际保留的截图。
                     rec_record.applied = False
-                    target_status = STATUS_REJECTED if rec.status == STATUS_REJECTED else q_status
-                    rec_record.reason = f"status={target_status}, kept legacy geometry"
-                    _apply_quality_meta(target_status)
+                    assessed_legacy = len(result.bbox) == len(legacy_bbox) and all(
+                        abs(refined - legacy) <= 1e-6
+                        for refined, legacy in zip(result.bbox, legacy_bbox)
+                    )
+                    if result.quality and assessed_legacy:
+                        target_status = STATUS_REJECTED if rec.status == STATUS_REJECTED else q_status
+                        _apply_quality_meta(target_status)
+                    rec_record.reason = f"proposal status={q_status}, retained crop status={rec.status}"
                     report.kept_legacy += 1
 
             except Exception as e:

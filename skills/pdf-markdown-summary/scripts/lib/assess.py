@@ -181,8 +181,11 @@ def expected_captions_from_index(index: CaptionIndex) -> List[ExpectedCaption]:
         for page, group in by_page.items():
             valid = [cand for cand in group
                      if is_caption_anchor_candidate(cand.text)
-                     and not is_caption_reference(cand.text, cand.block or {},
-                         FIGURE_LINE_RE if cand.kind == "figure" else TABLE_LINE_RE)]
+                     and not is_caption_reference(
+                         cand.text, cand.block or {},
+                         FIGURE_LINE_RE if cand.kind == "figure" else TABLE_LINE_RE,
+                         line_idx=cand.line_idx,
+                     )]
             if not valid:
                 continue
             best = max(valid, key=lambda item: item.score)
@@ -238,7 +241,7 @@ def expected_captions_from_page_text(doc: Any) -> List[ExpectedCaption]:
                         continue
                     if not is_caption_anchor_candidate(text):
                         continue
-                    if is_caption_reference(text, block, pattern):
+                    if is_caption_reference(text, block, pattern, line_idx=line_idx):
                         continue
                     try:
                         ident = str(extract(match))

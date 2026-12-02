@@ -262,10 +262,11 @@ def test_external_caption_per_page_fallback_to_layout() -> None:
     )
 
 
-def test_pipeline_writes_four_state_on_non_acceptable(
-    monkeypatch: pytest.MonkeyPatch, tmp_path,
+@pytest.mark.parametrize("same_crop", [True, False])
+def test_pipeline_rejection_only_changes_quality_for_the_assessed_crop(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, same_crop: bool,
 ) -> None:
-    """review_required/rejected 时必须写回 status/warnings/review_required。"""
+    """精修失败保留旧图。只有检查的也是旧图本身时，才回写质量判断。"""
     from lib.quality import QualityAssessment
 
     records = [
@@ -309,7 +310,7 @@ def test_pipeline_writes_four_state_on_non_acceptable(
                 text_pollution_detected=True,
             )
             return RefinementResult(
-                bbox=[10.0, 10.0, 200.0, 200.0],
+                bbox=[10.0, 10.0 if same_crop else 70.0, 200.0, 200.0],
                 step_name="fake",
                 quality=qa,
                 notes="fake",
@@ -333,9 +334,12 @@ def test_pipeline_writes_four_state_on_non_acceptable(
     )
     assert report.total_records == 1
     rec = records[0]
-    assert rec.status == STATUS_REVIEW_REQUIRED, rec.status
-    assert rec.review_required is True
-    assert "text_pollution_detected" in rec.warnings
+    assert report.records[0].applied is False
+    assert report.records[0].quality["warnings"] == ["text_pollution_detected"]
+    assert rec.final_bbox == [10.0, 10.0, 200.0, 200.0]
+    assert rec.status == (STATUS_REVIEW_REQUIRED if same_crop else STATUS_ACCEPTED)
+    assert rec.review_required is same_crop
+    assert ("text_pollution_detected" in rec.warnings) is same_crop
 
 
 def _extract_frames(val: Any) -> List[List[float]]:

@@ -33,49 +33,41 @@ def _index_items(index_data: dict) -> list:
 
 
 def _check_text_belongs_to_pdf(text_path: str, pdf_path: str, index_meta: dict) -> str:
-    """纯文本是否属于这份 PDF；不属于时返回中文原因。
-
-    索引登记的 text_file 缺省时（旧索引）只做内容核对：取首页前几条足够长的
-    文本行，规范化后必须能在纯文本里找到至少一条。登记了文件名也同样核对内容，
-    避免同名的另一份文档的文本被当成当前产物（BUG-243）。
-    """
-    recorded = index_meta.get("text_file")
-    if isinstance(recorded, str) and recorded.strip():
-        if os.path.basename(text_path) != os.path.basename(recorded):
+    """有哈希时比对全文；旧索引复用时重新提取全部文本进行核对。"""
+    recorded_name = index_meta.get("text_file")
+    if isinstance(recorded_name, str) and recorded_name.strip():
+        if os.path.basename(text_path) != os.path.basename(recorded_name):
             return (
-                f"纯文本 {text_path} 与索引登记的 {recorded} 不是同一份，"
-                f"请用 --text-path 指向该索引对应的文本"
+                f"纯文本 {text_path} 与索引登记的 {recorded_name} 不是同一份，"
+                "请用 --text-path 指向该索引对应的文本"
             )
     try:
-        from lib.pdf_backend import open_pdf
+        # 读入时统一 LF，允许通过跨平台文本工具传输时仅改变换行符。
+        with open(text_path, "r", encoding="utf-8") as fh:
+            text = fh.read()
+    except (OSError, UnicodeError) as exc:
+        return f"无法读取纯文本 {text_path}（{exc}）"
 
-        probes: List[str] = []
-        with open_pdf(pdf_path) as doc:
-            page_limit = min(len(doc), 3) if len(doc) else 0
-            for pno in range(page_limit):
-                page_text = doc[pno].get_text("text") if pno < len(doc) else ""
-                for line in page_text.splitlines():
-                    compact = "".join(line.split())
-                    if len(compact) >= 12:
-                        probes.append(compact)
-                    if len(probes) >= 3:
-                        break
-                if len(probes) >= 3:
-                    break
-        with open(text_path, "r", encoding="utf-8", errors="ignore") as fh:
-            text = fh.read(500000)
-    except OSError as exc:
-        return f"无法读取纯文本或源 PDF（{exc}）"
-    except Exception as exc:
-        print(
-            f"WARNING: 无法核对纯文本与源 PDF（{exc}），继续复用",
-            file=sys.stderr,
-        )
-        return ""
-    normalized = "".join(text.split())
-    if probes and not any(probe[:30] in normalized for probe in probes):
-        return f"纯文本 {text_path} 与源 PDF 内容不一致"
-    return ""
+    if "text_sha256" in index_meta:
+        recorded_hash = index_meta["text_sha256"]
+        if (
+            not isinstance(recorded_hash, str)
+            or len(recorded_hash) != 64
+            or any(ch not in "0123456789abcdef" for ch in recorded_hash)
+        ):
+            return "索引登记了无效的纯文本 SHA-256"
+        matches = hashlib.sha256(text.encode("utf-8")).hexdigest() == recorded_hash
+    else:
+        from lib.text_extract import extract_plain_text, sanitize_extracted_text
+
+        try:
+            extracted = extract_plain_text(pdf_path)
+        except Exception as exc:
+            return f"无法核对纯文本与源 PDF（{exc}）"
+        # 兼容旧提取器可能留下的控制字符及文件首尾空白；比较时仍保留正文行序。
+        matches = sanitize_extracted_text(text).strip() == extracted.strip()
+
+    return "" if matches else f"纯文本 {text_path} 与源 PDF 内容不一致"
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
